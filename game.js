@@ -1039,7 +1039,7 @@
     var hpMul = (W.def && W.def.enemyHpMul) || 1;
     var hp;
     if (hpOverride) {
-      // explicit HP override (Stage 4 solo's special summons: 0.25x base HP = 9)
+      // explicit HP override (Stage 4 solo's special summons: 15 HP)
       hp = hpOverride;
     } else if (bossSummon || W.arenaLocked || (W.boss && !W.boss.dead)) {
       // boss-fight summons: half of the enemy's base HP (ignores stage enemyHpMul)
@@ -1215,6 +1215,10 @@
 
   function startArena() {
     W.arenaLocked = true;
+    // Prevent leftover stage mobs and their projectiles from following the player into the boss fight
+    W.enemies.length = 0;
+    W.eprojs.length = 0;
+    W.spawnIdx = W.spawns.length;
     W.bossWarnT = 120;
     W.checkpointX = W.arenaStart + 60;
     els.warnBanner.classList.remove('hidden');
@@ -1727,10 +1731,10 @@
       }
     } else if (b.action === 'summon') {
       if (b.actionT === 16) {
-        // Stage 4 solo summon: special mobs at 0.25x base HP (34 -> 9), halved again from 17
-        var summonHp = Math.round(DATA.enemies.special.hp * 0.25);
-        spawnEnemy('special', clamp(b.x - 72, avS.l + 40, avS.r - 40), true, summonHp);
-        spawnEnemy('special', clamp(b.x - 126, avS.l + 40, avS.r - 40), true, summonHp);
+        // Stage 4 solo summon: special mobs at fixed 15 HP
+        var summonHp = 15;
+        spawnEnemy('special', clamp(b.x - 72, avS.l + 40, avS.r - 40), true, 15);
+        spawnEnemy('special', clamp(b.x - 126, avS.l + 40, avS.r - 40), true, 15);
       }
       if (b.actionT > 46) { b.action = 'idle'; b.actionT = 0; }
     } else if (b.action === 'missiles') {

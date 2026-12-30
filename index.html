@@ -135,11 +135,18 @@
   #hudHpText{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--f-num);
     font-size:clamp(10px,2.5vh,13px);font-weight:800;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;letter-spacing:1px}
   #hudLives{display:flex;gap:1px;font-size:clamp(14px,3.6vh,19px);color:#ff4d6d;text-shadow:0 0 7px rgba(255,77,109,0.85),0 1.5px 0 #000;line-height:1}
-  .hud-badges{display:flex;gap:4px;flex-wrap:wrap}
-  .badge{display:inline-flex;align-items:center;gap:2px;font-family:var(--f-num);font-weight:700;font-size:clamp(9px,2.3vh,11px);color:var(--dim);
-    background:rgba(8,6,20,0.68);border:1px solid rgba(160,150,210,0.35);border-radius:4px;padding:1px 4px;white-space:nowrap}
-  .badge canvas{width:13px;height:13px;image-rendering:pixelated;display:block}
-  .badge b{font-weight:800;color:var(--gold-hi);letter-spacing:0.5px}
+  .hud-buff{display:flex;flex-direction:column;gap:2px;min-width:clamp(116px,25vw,172px);
+    background:linear-gradient(180deg,rgba(46,30,8,0.88),rgba(16,10,4,0.9));border:1.5px solid rgba(255,215,90,0.85);border-radius:5px;
+    padding:2px 8px 3px;box-shadow:0 0 12px rgba(255,200,61,0.55),inset 0 1px 0 rgba(255,255,255,0.22);animation:buffPulse 0.5s infinite alternate}
+  .hud-buff.ending{border-color:rgba(125,239,255,0.9);animation-duration:0.18s}
+  .hb-top{display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap}
+  .hb-tag{font-family:var(--f-title);font-weight:400;font-size:clamp(10px,2.6vh,13px);color:#fff3b0;letter-spacing:0.5px;
+    text-shadow:0 1px 0 #3a1a06,0 0 8px rgba(255,215,90,0.85)}
+  #hudBuffTime{font-family:var(--f-num);font-weight:800;font-size:clamp(11px,2.9vh,14px);color:#ffe27a;letter-spacing:0.5px;
+    text-shadow:0 1px 0 #000,0 0 8px rgba(255,200,61,0.8)}
+  .hb-bar{height:clamp(5px,1.5vh,8px);background:rgba(10,6,20,0.9);border:1px solid rgba(255,255,255,0.35);border-radius:3px;overflow:hidden}
+  #hudBuffFill{height:100%;width:100%;background:linear-gradient(90deg,#4de1ff,#ffe27a 55%,#ffc83d);box-shadow:0 0 8px rgba(255,215,90,0.9)}
+  @keyframes buffPulse{from{box-shadow:0 0 8px rgba(255,200,61,0.4),inset 0 1px 0 rgba(255,255,255,0.22)}to{box-shadow:0 0 18px rgba(255,215,90,0.95),inset 0 1px 0 rgba(255,255,255,0.3)}}
 
   .hud-center{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;flex:1;max-width:54vw}
   .hud-stage{font-family:var(--f-title);font-weight:400;font-size:clamp(11px,3vh,15px);color:#fff;letter-spacing:1.2px;white-space:nowrap;
@@ -279,40 +286,6 @@
   .clue-text{margin:0 0 12px;font-family:var(--f-head);font-weight:700;font-size:clamp(13px,3.6vh,17px);line-height:1.55;color:#faf6ff;word-break:keep-all;text-shadow:0 1px 0 #000}
   .clue-card .btn{display:block;margin-left:auto}
 
-  .up-card{width:min(95vw,720px)}
-  .up-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
-  .up-score{font-family:var(--f-head);font-weight:600;font-size:clamp(11px,3vh,14px);color:var(--dim);background:rgba(8,6,20,0.7);border:1.5px solid rgba(255,200,61,0.45);border-radius:6px;padding:3px 10px}
-  .up-score b{font-family:var(--f-num);font-weight:800;font-size:1.4em;color:var(--gold-hi);margin-left:4px;text-shadow:0 0 8px rgba(255,200,61,0.5)}
-  .up-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .up-item{display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,rgba(24,17,52,0.85),rgba(10,7,24,0.85));border:1px solid rgba(160,150,210,0.32);border-radius:9px;padding:6px 8px;min-width:0}
-  .up-item.maxed{border-color:rgba(255,200,61,0.65);box-shadow:inset 0 0 12px rgba(255,200,61,0.15)}
-  .up-ico{flex:0 0 auto;width:clamp(30px,8vh,40px);height:clamp(30px,8vh,40px);border-radius:8px;border:2px solid rgba(255,255,255,0.35);
-    background:#141028 center/60% no-repeat;image-rendering:pixelated}
-  .up-ico{display:flex;align-items:center;justify-content:center;font-size:clamp(16px,4.4vh,22px);line-height:1;
-    text-shadow:0 1px 2px rgba(0,0,0,0.8),0 0 8px rgba(255,255,255,0.35)}
-  .ico-web{background-color:#0e3346;box-shadow:inset 0 0 10px rgba(77,225,255,0.6)}
-  .ico-web::before{content:'🕸'}
-  .ico-leg{background-color:#4a3308;box-shadow:inset 0 0 10px rgba(255,200,61,0.6)}
-  .ico-leg::before{content:'🦿'}
-  .ico-hp{background-color:#4a0c1a;box-shadow:inset 0 0 10px rgba(255,77,109,0.6)}
-  .ico-hp::before{content:'❤'}
-  .ico-ult{background-color:#2c1046;box-shadow:inset 0 0 10px rgba(195,107,255,0.6)}
-  .ico-ult::before{content:'✦'}
-  .up-info{flex:1;min-width:0}
-  .up-name{font-family:var(--f-title);font-weight:400;font-size:clamp(13px,3.4vh,16px);letter-spacing:0.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .up-lv{font-family:var(--f-num);font-weight:700;color:var(--cyan-hi);font-size:0.9em;margin-left:3px}
-  .up-max{color:var(--dim);font-size:0.8em}
-  .up-desc{font-family:var(--f-head);font-weight:500;font-size:clamp(9px,2.3vh,11px);color:var(--dim);line-height:1.3;margin:1px 0 2px;word-break:keep-all}
-  .up-pips{display:flex;gap:2px}
-  .pip{width:10px;height:5px;border-radius:1px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.2)}
-  .pip.on{background:var(--gold);border-color:#fff2b8;box-shadow:0 0 4px rgba(255,200,61,0.8)}
-  .btn-buy{flex:0 0 auto;font-family:var(--f-num);font-weight:800;font-size:clamp(13px,3.4vh,17px);min-width:clamp(54px,13vw,76px);padding:6px 6px;border-radius:7px;
-    background:linear-gradient(180deg,#fff0b0 0%,#ffd45e 40%,#f0a01c 100%);color:#2a1a06;border:2px solid #fff6cf;
-    box-shadow:0 2.5px 0 #6b4a08,inset 0 1px 0 rgba(255,255,255,0.7);letter-spacing:0.3px}
-  .btn-buy:active{transform:translateY(1px)}
-  .up-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
-  .up-note{font-family:var(--f-head);font-weight:500;font-size:clamp(9px,2.3vh,11px);color:var(--dim);flex:1;min-width:140px;word-break:keep-all}
-
   /* ================= CUTSCENE ================= */
   #cutscene{position:fixed;inset:0;z-index:70;font-family:var(--f-pix);overflow:hidden}
   #csCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
@@ -390,7 +363,6 @@
   #btnRotateDismiss{margin-top:10px;pointer-events:auto}
 
   @media (max-height:330px){
-    .hud-badges{display:none}
     .title-tips{display:none}
   }
 </style>
@@ -414,7 +386,7 @@
     </div>
     <button id="btnStart" class="press-start" type="button">PRESS START</button>
     <button id="btnStartSkip" class="title-skip" type="button">오프닝 건너뛰고 바로 시작 ▶</button>
-    <div class="title-tips">왼쪽 조이스틱 이동 · 오른쪽 점프 / 기본 / 특수 / 필살기 · 공중 점프 = 거미줄 이동</div>
+    <div class="title-tips">왼쪽 조이스틱 이동 · 오른쪽 점프 / 기본 / 특수 / 필살기 · 공중 점프 = 거미줄 이동 · ⚡ 아이템 = 3초 기본공격 강화</div>
   </div>
 </div>
 
@@ -426,11 +398,9 @@
       <div class="hud-hpbar"><div id="hudHpFill"></div><span id="hudHpText">100/100</span></div>
       <div id="hudLives"></div>
     </div>
-    <div class="hud-badges" id="upgIcons">
-      <span class="badge"><canvas data-ico="web" width="16" height="16"></canvas><b id="badgeWeb">🕸 Lv.0</b></span>
-      <span class="badge"><canvas data-ico="leg" width="16" height="16"></canvas><b id="badgeLeg">🦿 Lv.0</b></span>
-      <span class="badge"><canvas data-ico="hp" width="16" height="16"></canvas><b id="badgeHp">❤ Lv.0</b></span>
-      <span class="badge"><canvas data-ico="ult" width="16" height="16"></canvas><b id="badgeUlt">✦ Lv.0</b></span>
+    <div id="hudBuff" class="hud-buff hidden">
+      <div class="hb-top"><span class="hb-tag">⚡ 기본공격 강화</span><span id="hudBuffTime">3.0s</span></div>
+      <div class="hb-bar"><div id="hudBuffFill"></div></div>
     </div>
   </div>
   <div class="hud-center">
@@ -494,21 +464,6 @@
   </div>
 </div>
 
-<!-- ================= UPGRADE PANEL ================= -->
-<div id="upgradePanel" class="overlay hidden">
-  <div class="card up-card">
-    <div class="up-head">
-      <h2 class="card-title">강화 패널</h2>
-      <div class="up-score">보유 점수 <b id="upScore">0</b></div>
-    </div>
-    <div id="upGrid" class="up-grid"></div>
-    <div class="up-foot">
-      <div class="up-note">점수로 강화를 구매하세요! 다음 스테이지에서도 점수로 강화할 수 있어요.</div>
-      <button id="btnNextStage" type="button" class="btn btn-gold big">다음 스테이지 ▶</button>
-    </div>
-  </div>
-</div>
-
 <!-- ================= PAUSE ================= -->
 <div id="pauseScreen" class="overlay hidden">
   <div class="card pause-card">
@@ -566,11 +521,11 @@
   <button id="btnRotateDismiss" class="btn btn-ghost" type="button">그냥 플레이하기</button>
 </div>
 
-<script src="data.js?v=20261230b"></script>
-<script src="audio.js?v=20261230b"></script>
-<script src="sprites.js?v=20261230b"></script>
-<script src="cutscenes.js?v=20261230b"></script>
-<script src="game.js?v=20261230b"></script>
+<script src="data.js?v=20261230c"></script>
+<script src="audio.js?v=20261230c"></script>
+<script src="sprites.js?v=20261230c"></script>
+<script src="cutscenes.js?v=20261230c"></script>
+<script src="game.js?v=20261230c"></script>
 <script>
 /* Mobile zoom prevention: block pinch / double-tap zoom / context menu (touch-only game) */
 (function () {

@@ -1054,14 +1054,24 @@ window.SPR = (function () {
       px(x, 4, 10, 2, 3, '#ffc83d'); px(x, 8, 10, 2, 3, '#ffc83d');
       px(x, 6, 6, 2, 2, '#fff2a8');
       pr.gem = S.c;
-      S = mk(16, 16); x = S.x;
-      px(x, 2, 2, 12, 12, '#241030');
-      px(x, 3, 3, 10, 10, '#a35bff');
-      px(x, 4, 4, 8, 8, '#ffc83d');
-      px(x, 6, 6, 4, 4, '#4de1ff');
-      px(x, 7, 7, 2, 2, '#ffffff');
-      px(x, 4, 4, 2, 2, '#fff2a8');
-      pr.core = S.c;
+      // gold/cyan web-power capsule with a lightning bolt (3s basic attack buff)
+      S = mk(18, 18); x = S.x;
+      px(x, 2, 2, 14, 14, '#0f2a36');
+      px(x, 3, 3, 12, 12, '#ffc83d');
+      px(x, 5, 5, 8, 8, '#fff3b0');
+      px(x, 3, 3, 2, 2, '#4de1ff'); px(x, 13, 3, 2, 2, '#4de1ff');
+      px(x, 3, 13, 2, 2, '#4de1ff'); px(x, 13, 13, 2, 2, '#4de1ff');
+      px(x, 9, 4, 3, 2, '#0b5f86');
+      px(x, 8, 6, 3, 2, '#0b5f86');
+      px(x, 6, 8, 5, 2, '#0b5f86');
+      px(x, 8, 10, 3, 2, '#0b5f86');
+      px(x, 7, 12, 3, 2, '#0b5f86');
+      px(x, 9, 5, 2, 1, '#7defff');
+      px(x, 8, 7, 2, 2, '#7defff');
+      px(x, 7, 8, 2, 2, '#ffffff');
+      px(x, 9, 10, 2, 2, '#7defff');
+      px(x, 8, 12, 1, 1, '#7defff');
+      pr.power = S.c;
     })();
     // L-01 capsule 14x20 (story prop)
     (function () {
@@ -1589,7 +1599,14 @@ window.SPR = (function () {
   function drawPickup(ctx, kind, x, y, t) {
     var bob = Math.sin(t * 0.12 + x * 0.07) * 2.5;
     var spr = PROPS[kind] || PROPS.gem;
-    ell(ctx, x, y + bob, 9, 9, 'rgba(255,255,255,0.14)');
+    if (kind === 'power') {
+      var pul = 0.5 + 0.5 * Math.sin(t * 0.22 + x * 0.07);
+      ell(ctx, x, y + bob, Math.round(12 + pul * 3), Math.round(12 + pul * 3), 'rgba(255,215,90,0.22)');
+      ell(ctx, x, y + bob, Math.round(8 + pul * 2), Math.round(8 + pul * 2), 'rgba(77,225,255,0.30)');
+      px(ctx, Math.round(x - 10 + Math.sin(t * 0.3) * 3), Math.round(y + bob - 11), 2, 2, 'rgba(255,255,255,0.85)');
+    } else {
+      ell(ctx, x, y + bob, 9, 9, 'rgba(255,255,255,0.14)');
+    }
     ctx.drawImage(spr, Math.round(x - spr.width / 2), Math.round(y + bob - spr.height / 2));
   }
 

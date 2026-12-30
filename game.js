@@ -19,9 +19,8 @@
 
   /* ---------------- SESSION STATE ---------------- */
   var S = {
-    mode: 'title', // title | cutscene | playing | paused | clue | upgrade | gameover | ending
+    mode: 'title', // title | cutscene | playing | paused | clue | gameover | ending
     stageIndex: 0, score: 0, lives: 3, hp: 100, maxHp: 100, gauge: 0,
-    upgrades: { web: 0, leg: 0, hp: 0, ult: 0 },
     rescued: [false, false, false, false, false, false, false, false]
   };
 
@@ -36,13 +35,14 @@
   function hypot(x, y) { return Math.sqrt(x * x + y * y); }
   function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
-  // derived stats
-  function webDmg() { return 5 * (1 + 0.25 * S.upgrades.web); }
-  function webInterval() { return Math.max(3, Math.round(7 - S.upgrades.web * 0.6)); }
-  function legDmg() { return 14 * (1 + 0.30 * S.upgrades.leg); }
-  function legRange() { return 36 + S.upgrades.leg * 4; }
-  function ultGainMul() { return 1 + 0.25 * S.upgrades.ult; }
-  function ultDmg() { return 60 * (1 + 0.20 * S.upgrades.ult); }
+  // stats (no permanent upgrades — basic web attack can be buffed for 3s by the power item)
+  var WEB_BASE_DMG = 5, WEB_BASE_INTERVAL = 7;
+  var WEB_BUFF_TIME = 3.0, WEB_BUFF_DMG = 10, WEB_BUFF_INTERVAL = 4;
+  function webDmg(buffed) { return buffed ? WEB_BUFF_DMG : WEB_BASE_DMG; }
+  function webInterval(buffed) { return buffed ? WEB_BUFF_INTERVAL : WEB_BASE_INTERVAL; }
+  function legDmg() { return 14; }
+  function legRange() { return 36; }
+  function ultDmg() { return 60; }
   function rescuedCount() { var n = 0; for (var i = 0; i < 8; i++) if (S.rescued[i]) n++; return n; }
 
   /* ============================================================
@@ -53,16 +53,15 @@
     ctx = canvas.getContext('2d');
 
     var ids = ['titleScreen', 'btnStart', 'btnStartSkip', 'hud', 'touchLayer', 'hudRescue', 'hudScore',
-      'hudHpFill', 'hudHpText', 'hudLives', 'badgeWeb', 'badgeLeg', 'badgeHp', 'badgeUlt',
+      'hudHpFill', 'hudHpText', 'hudLives', 'hudBuff', 'hudBuffTime', 'hudBuffFill',
       'hudStageName', 'hudProgressFill', 'hudBoss', 'hudBossName', 'hudBossFill', 'hudBossPhase',
       'btnPause', 'btnMute', 'stageBanner', 'sbStage', 'sbTitle', 'sbSub', 'warnBanner',
       'rescueToast', 'rtPortrait', 'rtName', 'rtLine', 'rtCount',
       'clueModal', 'clueSpeaker', 'clueText', 'btnClueNext',
-      'upgradePanel', 'upScore', 'upGrid', 'btnNextStage',
       'pauseScreen', 'btnResume', 'btnRestartStage', 'btnRestartAll', 'btnPauseMute',
       'gameoverScreen', 'goScore', 'goRescue', 'btnRetry', 'btnGameOverTitle',
       'rotateHint', 'btnRotateDismiss', 'joyZone', 'joyBase', 'joyKnob',
-      'btnJump', 'btnShoot', 'btnMelee', 'btnUlt', 'upgIcons'];
+      'btnJump', 'btnShoot', 'btnMelee', 'btnUlt'];
     ids.forEach(function (id) { els[id] = document.getElementById(id); });
 
     Cut.init();
@@ -73,7 +72,6 @@
 
     bindTouch();
     bindUI();
-    drawUpgradeIcons();
 
     // start loop
     requestAnimationFrame(loop);
@@ -99,32 +97,6 @@
     var portrait = window.innerHeight > window.innerWidth * 1.05;
     if (portrait && !rotateDismissed) els.rotateHint.classList.remove('hidden');
     else els.rotateHint.classList.add('hidden');
-  }
-
-  function drawUpgradeIcons() {
-    // tiny canvas icons for upgrade badges (web, leg, hp, ult)
-    try {
-      var m = els.upgIcons;
-      if (!m) return;
-      var list = [['web', '#4de1ff'], ['leg', '#ffc83d'], ['hp', '#ff4d6d'], ['ult', '#c8f7ff']];
-      for (var k = 0; k < list.length; k++) {
-        var c = m.querySelector('canvas[data-ico="' + list[k][0] + '"]');
-        if (!c) continue;
-        var x = c.getContext('2d');
-        x.imageSmoothingEnabled = false;
-        var col = list[k][1];
-        if (list[k][0] === 'web') {
-          x.fillStyle = col; x.fillRect(4, 4, 8, 8); x.fillStyle = '#0f2a36'; x.fillRect(5, 5, 2, 2); x.fillRect(9, 5, 2, 2); x.fillRect(7, 7, 2, 2); x.fillRect(5, 9, 2, 2); x.fillRect(9, 9, 2, 2);
-        } else if (list[k][0] === 'leg') {
-          x.fillStyle = '#3d2608'; x.fillRect(2, 10, 8, 3); x.fillRect(8, 6, 3, 6); x.fillRect(10, 2, 3, 6);
-          x.fillStyle = col; x.fillRect(3, 11, 6, 1); x.fillRect(9, 7, 1, 4); x.fillRect(11, 3, 1, 4); x.fillStyle = '#4de1ff'; x.fillRect(11, 2, 2, 2);
-        } else if (list[k][0] === 'hp') {
-          SPR.heart(x, 8, 8, 1.6, col); SPR.heart(x, 6.5, 6.5, 0.6, '#ffd1e8');
-        } else {
-          x.fillStyle = col; x.fillRect(7, 2, 2, 12); x.fillRect(2, 7, 12, 2); x.fillStyle = '#fff'; x.fillRect(6, 6, 4, 4);
-        }
-      }
-    } catch (e) {}
   }
 
   /* ============================================================
@@ -156,11 +128,7 @@
     els.btnClueNext.addEventListener('click', function (e) {
       e.preventDefault(); SFX.play('select');
       els.clueModal.classList.add('hidden');
-      openUpgradePanel();
-    });
-    els.btnNextStage.addEventListener('click', function (e) {
-      e.preventDefault(); SFX.play('select');
-      els.upgradePanel.classList.add('hidden');
+      hideBuffHud();
       loadStage(Math.min(3, S.stageIndex + 1));
     });
     els.btnRetry.addEventListener('click', function (e) {
@@ -277,9 +245,10 @@
     S.mode = 'title';
     W = null;
     setHudVisible(false);
-    ['pauseScreen', 'gameoverScreen', 'clueModal', 'upgradePanel', 'rescueToast', 'warnBanner'].forEach(function (k) {
+    ['pauseScreen', 'gameoverScreen', 'clueModal', 'rescueToast', 'warnBanner'].forEach(function (k) {
       els[k].classList.add('hidden');
     });
+    hideBuffHud();
     els.titleScreen.classList.remove('hidden');
     els.stageBanner.classList.add('hidden');
     SFX.music('title');
@@ -298,14 +267,13 @@
   function beginRun() {
     els.titleScreen.classList.add('hidden');
     S.stageIndex = 0; S.score = 0; S.lives = 3;
-    S.upgrades = { web: 0, leg: 0, hp: 0, ult: 0 };
     S.maxHp = 100; S.hp = 100; S.gauge = 0;
     for (var i = 0; i < 8; i++) S.rescued[i] = false;
     loadStage(0);
   }
 
   function restartStage() {
-    // reset current stage's girlfriends, keep prior rescues & upgrades
+    // reset current stage's girlfriends, keep prior rescues
     S.rescued[S.stageIndex * 2] = false;
     S.rescued[S.stageIndex * 2 + 1] = false;
     S.lives = 3; S.hp = S.maxHp; S.gauge = 0;
@@ -330,7 +298,7 @@
         x: 48, y: GY, prevY: GY, vx: 0, vy: 0, facing: 1, onGround: true, coyote: 0, airHops: 1,
         invuln: 0, zipCD: 0, zipTarget: null, zipTime: 0, zipHits: null, zipDX: 0,
         meleeCD: 0, meleeT: 0, combo: 0, hurtT: 0, dead: false, deadT: 0,
-        fireCD: 0, shootT: 0, ultT: 0, animT: 0, jumping: false
+        fireCD: 0, shootT: 0, ultT: 0, animT: 0, jumping: false, webBuffTimer: 0
       },
       platforms: def.platforms.map(function (p) { return { x: p.x, y: p.y, w: p.w, conveyor: p.conveyor || 0 }; }),
       anchors: def.anchors.map(function (a) { return { x: a.x, y: a.y }; }),
@@ -357,8 +325,8 @@
     els.stageBanner.classList.add('hidden');
     els.pauseScreen.classList.add('hidden');
     els.clueModal.classList.add('hidden');
-    els.upgradePanel.classList.add('hidden');
     els.gameoverScreen.classList.add('hidden');
+    hideBuffHud();
 
     // stage banner
     els.sbStage.textContent = def.name;
@@ -407,104 +375,54 @@
     els.goRescue.textContent = rescuedCount() + ' / 8';
     els.gameoverScreen.classList.remove('hidden');
     els.touchLayer.classList.add('hidden');
+    hideBuffHud();
     SFX.play('powerloss');
   }
 
   /* ============================================================
-     CLUE + UPGRADE PANELS
+     CLUE MODAL (boss cleared -> clue -> next stage directly)
      ============================================================ */
-  function showClueThenUpgrade() {
+  function showClue() {
     S.mode = 'clue';
     SFX.music('title');
     els.clueSpeaker.textContent = W.def.clue.speaker;
     els.clueSpeaker.setAttribute('data-sp', W.def.clue.speaker);
     els.clueText.textContent = W.def.clue.text;
     els.clueModal.classList.remove('hidden');
+    hideBuffHud();
     SFX.play('powerup');
-  }
-
-  function openUpgradePanel() {
-    S.mode = 'upgrade';
-    renderUpgradeGrid();
-    els.upgradePanel.classList.remove('hidden');
-    SFX.music('title');
-  }
-
-  function renderUpgradeGrid() {
-    els.upScore.textContent = fmt(S.score);
-    var html = '';
-    DATA.upgrades.forEach(function (u) {
-      var lv = S.upgrades[u.id];
-      var maxed = lv >= u.max;
-      var cost = maxed ? 0 : u.costs[lv];
-      var can = !maxed && S.score >= cost;
-      var pips = '';
-      for (var k = 0; k < u.max; k++) pips += '<span class="pip' + (k < lv ? ' on' : '') + '"></span>';
-      html += '<div class="up-item' + (maxed ? ' maxed' : '') + '" data-id="' + u.id + '">' +
-        '<div class="up-ico ico-' + u.icon + '"></div>' +
-        '<div class="up-info">' +
-        '<div class="up-name">' + u.name + ' <span class="up-lv">Lv.' + lv + '<span class="up-max">/' + u.max + '</span></span></div>' +
-        '<div class="up-desc">' + u.desc + '</div>' +
-        '<div class="up-pips">' + pips + '</div>' +
-        '</div>' +
-        '<button type="button" class="btn-buy' + (can ? '' : ' disabled') + '" data-buy="' + u.id + '"' + (can ? '' : ' disabled') + '>' +
-        (maxed ? 'MAX' : fmt(cost)) + '</button>' +
-        '</div>';
-    });
-    els.upGrid.innerHTML = html;
-    var btns = els.upGrid.querySelectorAll('[data-buy]');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].addEventListener('click', function (e) {
-        e.preventDefault(); e.stopPropagation();
-        buyUpgrade(this.getAttribute('data-buy'));
-      });
-    }
-    var next = S.stageIndex + 1;
-    var nd = DATA.stages[Math.min(3, next)];
-    els.btnNextStage.textContent = next <= 3 ? ('다음 스테이지 · ' + nd.name + ' ▶') : '다음 ▶';
-  }
-
-  function buyUpgrade(id) {
-    var u = null;
-    for (var i = 0; i < DATA.upgrades.length; i++) if (DATA.upgrades[i].id === id) u = DATA.upgrades[i];
-    if (!u) return;
-    var lv = S.upgrades[id];
-    if (lv >= u.max) return;
-    var cost = u.costs[lv];
-    if (S.score < cost) return;
-    S.score -= cost;
-    S.upgrades[id] = lv + 1;
-    if (id === 'hp') { S.maxHp = 100 + 25 * S.upgrades.hp; S.hp = S.maxHp; }
-    SFX.play('powerup');
-    renderUpgradeGrid();
-    updateHud(true);
-  }
-
-  function applyFreeUpgrade() {
-    // pick the lowest-level non-maxed upgrade
-    var best = null, bestLv = 99;
-    var order = ['web', 'leg', 'ult', 'hp'];
-    for (var i = 0; i < order.length; i++) {
-      var id = order[i];
-      var u = null;
-      for (var k = 0; k < DATA.upgrades.length; k++) if (DATA.upgrades[k].id === id) u = DATA.upgrades[k];
-      if (!u) continue;
-      var lv = S.upgrades[id];
-      if (lv < u.max && lv < bestLv) { best = u; bestLv = lv; }
-    }
-    if (!best) { S.score += 500; return null; }
-    S.upgrades[best.id]++;
-    if (best.id === 'hp') { S.maxHp = 100 + 25 * S.upgrades.hp; S.hp = S.maxHp; }
-    return best.name;
   }
 
   /* ============================================================
      HUD
      ============================================================ */
   var hudCache = {};
+  var buffHudShown = false;
   function setText(el, key, val) {
     if (!el) return;
     if (hudCache[key] !== val) { hudCache[key] = val; el.textContent = val; }
+  }
+
+  function hideBuffHud() {
+    buffHudShown = false;
+    hudCache.buffT = null; hudCache.buffPct = null;
+    if (els.hudBuff) els.hudBuff.classList.add('hidden');
+  }
+
+  function updateBuffHud() {
+    if (!els.hudBuff) return;
+    var t = (W && W.player) ? W.player.webBuffTimer : 0;
+    if (t > 0) {
+      if (!buffHudShown) { buffHudShown = true; els.hudBuff.classList.remove('hidden'); }
+      var txt = (Math.ceil(t * 10) / 10).toFixed(1) + 's';
+      if (hudCache.buffT !== txt) { hudCache.buffT = txt; els.hudBuffTime.textContent = txt; }
+      var pct = Math.max(0, Math.min(100, t / WEB_BUFF_TIME * 100)).toFixed(1) + '%';
+      if (hudCache.buffPct !== pct) { hudCache.buffPct = pct; els.hudBuffFill.style.width = pct; }
+      var ending = t <= 1.0;
+      if (hudCache.buffEnd !== ending) { hudCache.buffEnd = ending; els.hudBuff.classList.toggle('ending', ending); }
+    } else if (buffHudShown) {
+      hideBuffHud();
+    }
   }
 
   function updateHud(full) {
@@ -517,10 +435,7 @@
     var lv = '';
     for (var i = 0; i < Math.max(0, S.lives); i++) lv += '<span class="life">♥</span>';
     if (hudCache.lives !== lv) { hudCache.lives = lv; els.hudLives.innerHTML = lv; }
-    setText(els.badgeWeb, 'bw', '🕸 Lv.' + S.upgrades.web);
-    setText(els.badgeLeg, 'bl', '🦿 Lv.' + S.upgrades.leg);
-    setText(els.badgeHp, 'bh', '❤ Lv.' + S.upgrades.hp);
-    setText(els.badgeUlt, 'bu', '✦ Lv.' + S.upgrades.ult);
+    updateBuffHud();
     if (W) {
       setText(els.hudStageName, 'stage', W.def.name + ' · ' + W.def.title);
       // boss bar
@@ -649,7 +564,7 @@
     return best ? [best.x, best.y] : [dx, dy];
   }
 
-  function fireWeb() {
+  function fireWeb(buffed) {
     var p = W.player;
     var dx = p.facing, dy = 0;
     if (Input.aimUp) {
@@ -661,18 +576,23 @@
     dx = av[0]; dy = av[1];
     var ox = ox0, oy = oy0;
     var spd = 8.4;
-    var lv = S.upgrades.web;
-    var angles = [0];
-    if (lv >= 3) angles = [-0.09, 0.09];
+    var angles = buffed ? [-0.17, 0, 0.17] : [0];
+    var dmg = webDmg(buffed);
     for (var i = 0; i < angles.length; i++) {
       var ca = Math.cos(angles[i]), sa = Math.sin(angles[i]);
       var vx = (dx * ca - dy * sa) * spd, vy = (dx * sa + dy * ca) * spd;
-      W.shots.push({ x: ox, y: oy, vx: vx, vy: vy, dmg: webDmg(), r: 4, life: 72 });
+      W.shots.push({ x: ox, y: oy, vx: vx, vy: vy, dmg: dmg, r: buffed ? 5 : 4, life: 72, buff: buffed });
     }
     p.shootT = 9;
     // muzzle spark
-    W.particles.push(mkParticle(ox + dx * 3, oy + dy * 3, dx * 0.6, dy * 0.6 - 0.1, 8, '#c8f7ff', 2, 0));
-    SFX.play('shoot');
+    if (buffed) {
+      for (var k = 0; k < 3; k++) {
+        W.particles.push(mkParticle(ox + dx * 3, oy + dy * 3, dx * rnd(0.2, 0.9) + rnd(-0.5, 0.5), dy * rnd(0.2, 0.9) + rnd(-0.6, 0.3), 10, k === 1 ? '#ffe27a' : '#7defff', 2, 0));
+      }
+    } else {
+      W.particles.push(mkParticle(ox + dx * 3, oy + dy * 3, dx * 0.6, dy * 0.6 - 0.1, 8, '#c8f7ff', 2, 0));
+    }
+    SFX.play(buffed ? 'buffshot' : 'shoot');
   }
 
   function meleeStrike() {
@@ -804,7 +724,7 @@
     p.invuln = 120; p.onGround = true; p.jumping = false; p.airHops = 1;
     p.x = W.arenaLocked ? W.arenaStart + 60 : Math.max(48, Math.min(W.checkpointX, W.arenaStart - 20));
     p.y = GY; p.prevY = GY; p.facing = 1;
-    p.zipTarget = null; p.zipCD = 0; p.meleeCD = 0; p.meleeT = 0; p.ultT = 0;
+    p.zipTarget = null; p.zipCD = 0; p.meleeCD = 0; p.meleeT = 0; p.ultT = 0; p.webBuffTimer = 0;
     S.hp = S.maxHp;
     addRing(p.x, p.y - 12, '#4de1ff', 40);
     updateHud(true);
@@ -818,7 +738,7 @@
     if (e.type === 'brute' && fromWeb) d *= 0.85;
     e.hp -= d; e.flash = 7;
     if (kb) e.kb = kb * (e.type === 'brute' ? 0.22 : 1);
-    S.gauge = Math.min(100, S.gauge + 1.1 * ultGainMul());
+    S.gauge = Math.min(100, S.gauge + 1.1);
     addText(e.x + rnd(-5, 5), e.y - e.h - 4, Math.round(d), isMelee ? '#ffd23d' : '#c8f7ff');
     SFX.play('hit');
     if (e.hp <= 0) {
@@ -838,11 +758,12 @@
     addText(e.x, e.y - e.h - 8, '+' + e.def.score, '#ffd23d');
     addExplosion(e.x, e.y - e.h / 2, 0.8);
     SFX.play('explode');
-    S.gauge = Math.min(100, S.gauge + 1.5 * ultGainMul());
+    S.gauge = Math.min(100, S.gauge + 1.5);
     var roll = Math.random();
     if (roll < 0.08) spawnPickup('heart', e.x, e.y - 14);
     else if (roll < 0.17) spawnPickup('orb', e.x, e.y - 14);
     else if (roll < 0.26) spawnPickup('gem', e.x, e.y - 14);
+    else if (roll < 0.38 && canDropPower()) spawnPickup('power', e.x, e.y - 14);
     updateHud(true);
   }
 
@@ -856,7 +777,8 @@
     if (hypot(p.x - e.x, (p.y - 10) - (e.y - 12)) < 46) damagePlayer(14, p.x < e.x ? -1 : 1);
     S.score += e.def.score;
     addText(e.x, e.y - e.h - 8, '+' + e.def.score, '#ffd23d');
-    S.gauge = Math.min(100, S.gauge + 1.5 * ultGainMul());
+    S.gauge = Math.min(100, S.gauge + 1.5);
+    if (canDropPower() && Math.random() < 0.12) spawnPickup('power', e.x, e.y - 14);
     updateHud(true);
   }
 
@@ -867,7 +789,7 @@
     if (b.id === 'solo' && b.phase >= 3) d *= 1.4;
     if (b.id === 'crusher' && b.action === 'stun') d *= 1.35;
     b.hp -= d; b.flash = 5;
-    S.gauge = Math.min(100, S.gauge + 0.8 * ultGainMul());
+    S.gauge = Math.min(100, S.gauge + 0.8);
     addText(b.x + rnd(-12, 12), b.y - b.h - 6, Math.round(d), '#ffe08a');
     SFX.play('hit');
     if (b.id === 'solo') {
@@ -947,7 +869,7 @@
     if (S.rescued[idx]) return;
     S.rescued[idx] = true;
     S.hp = Math.min(S.maxHp, S.hp + 30);
-    S.gauge = Math.min(100, S.gauge + 30 * ultGainMul());
+    S.gauge = Math.min(100, S.gauge + 30);
     S.score += 500;
     var x = fxX != null ? fxX : W.player.x;
     var y = fxY != null ? fxY : W.player.y;
@@ -997,7 +919,10 @@
       addDebris(c.x, c.y - 10);
       S.score += 10;
       addText(c.x, c.y - 26, '+10', '#ffd23d');
-      if (c.drop) spawnPickup(c.drop, c.x, c.y - 14);
+      if (c.drop) {
+        if (c.drop === 'power') { if (canDropPower()) spawnPickup('power', c.x, c.y - 14); }
+        else spawnPickup(c.drop, c.x, c.y - 14);
+      }
     }
   }
 
@@ -1028,6 +953,11 @@
     }
     var p = W.player;
     if (hypot(p.x - br.x, (p.y - 10) - (br.y - 10)) < R - 8) damagePlayer(12, p.x < br.x ? -1 : 1);
+    if (canDropPower() && Math.random() < 0.35) spawnPickup('power', br.x, br.y - 14);
+  }
+
+  function canDropPower() {
+    return !!W && !W.arenaLocked && !W.boss;
   }
 
   function spawnPickup(kind, x, y) {
@@ -1039,18 +969,27 @@
     if (pk.kind === 'heart') {
       S.hp = Math.min(S.maxHp, S.hp + 25);
       addText(p.x, p.y - 34, '+25 HP', '#6bff9e');
+      SFX.play('powerup');
     } else if (pk.kind === 'orb') {
-      S.gauge = Math.min(100, S.gauge + 35 * ultGainMul());
+      S.gauge = Math.min(100, S.gauge + 35);
       addText(p.x, p.y - 34, '+필살기', '#4de1ff');
+      SFX.play('powerup');
     } else if (pk.kind === 'gem') {
       S.score += 300;
       addText(p.x, p.y - 34, '+300', '#ffd23d');
-    } else if (pk.kind === 'core') {
-      var nm = applyFreeUpgrade();
-      addText(p.x, p.y - 34, nm ? ('강화! ' + nm) : '+500', '#ff7ad9');
+      SFX.play('powerup');
+    } else if (pk.kind === 'power') {
+      p.webBuffTimer = WEB_BUFF_TIME;
+      addText(p.x, p.y - 40, '기본공격 강화! 3초', '#ffe27a');
+      addRing(p.x, p.y - 12, '#ffe27a', 34);
+      addRing(p.x, p.y - 12, '#4de1ff', 22);
+      for (var bi = 0; bi < 12; bi++) {
+        var ba = bi / 12 * Math.PI * 2;
+        W.particles.push(mkParticle(p.x, p.y - 12, Math.cos(ba) * 1.8, Math.sin(ba) * 1.8 - 0.5, 20, bi % 2 ? '#ffe27a' : '#4de1ff', 2, 0));
+      }
+      SFX.play('buff');
     }
     addRing(pk.x, pk.y, '#c8f7ff', 20);
-    SFX.play('powerup');
     updateHud(true);
   }
 
@@ -1622,6 +1561,14 @@
     if (p.ultT > 0) p.ultT--;
     if (p.meleeT > 0) p.meleeT--;
     if (p.shootT > 0) p.shootT--;
+    if (p.webBuffTimer > 0) {
+      p.webBuffTimer -= 1 / 60;
+      if (p.webBuffTimer <= 0) { p.webBuffTimer = 0; updateHud(true); }
+      else if (!p.dead && W.frames % 3 === 0) {
+        var au = rnd(0, Math.PI * 2);
+        W.particles.push(mkParticle(p.x + Math.cos(au) * rnd(8, 16), p.y - 12 + Math.sin(au) * rnd(8, 18), -Math.cos(au) * 0.3, -0.5 - Math.random() * 0.5, 16, Math.random() < 0.5 ? '#ffe27a' : '#7defff', 2, 0));
+      }
+    }
 
     if (p.dead) {
       if (p.deadT > 0) {
@@ -1745,14 +1692,15 @@
     // -------- actions --------
     // shoot
     if (Input.shoot && p.fireCD <= 0 && p.ultT <= 0) {
-      fireWeb();
-      p.fireCD = webInterval();
+      var buffed = p.webBuffTimer > 0;
+      fireWeb(buffed);
+      p.fireCD = webInterval(buffed);
     }
     // melee
     if (Input.meleeReq) {
       Input.meleeReq = false;
       if (p.meleeCD <= 0 && p.ultT <= 0) {
-        p.meleeCD = Math.max(12, 22 - S.upgrades.leg * 2);
+        p.meleeCD = 22;
         p.meleeT = 12;
         p.combo = (p.combo + 1) % 3;
         W.effects.push({ type: 'slash', x: p.x, y: p.y - 13, facing: p.facing, t: 0, dur: 11, combo: p.combo });
@@ -1774,7 +1722,7 @@
     for (var i = W.shots.length - 1; i >= 0; i--) {
       var s = W.shots[i];
       s.x += s.vx; s.y += s.vy; s.life--;
-      if (s.life % 3 === 0) W.particles.push(mkParticle(s.x, s.y, 0, 0, 8, '#c8f7ff', 1, 0));
+      if (s.life % 3 === 0) W.particles.push(mkParticle(s.x, s.y, 0, 0, 8, s.buff ? '#ffe27a' : '#c8f7ff', 1, 0));
       var hit = false;
       // enemies
       for (var j = 0; j < W.enemies.length; j++) {
@@ -1954,7 +1902,7 @@
     if (S.stageIndex === 3) {
       startEnding();
     } else {
-      showClueThenUpgrade();
+      showClue();
     }
   }
 
@@ -2153,6 +2101,16 @@
 
     // ---- player ----
     if (!p.dead) {
+      // 3s basic-attack power-up aura
+      if (p.webBuffTimer > 0) {
+        var ap = 0.5 + 0.5 * Math.sin(W.time * 18);
+        SPR.ell(ctx, p.x, p.y - 12, 16 + ap * 4, 22 + ap * 3, 'rgba(255,215,90,0.20)');
+        SPR.ell(ctx, p.x, p.y - 12, 11 + ap * 2, 15 + ap * 2, 'rgba(77,225,255,0.16)');
+        for (var ai = 0; ai < 3; ai++) {
+          var an2 = W.time * 8 + ai * 2.1;
+          SPR.px(ctx, p.x + Math.cos(an2) * (13 + ap * 3), p.y - 12 + Math.sin(an2) * (17 + ap * 2), 2, 2, ai % 2 ? '#ffe27a' : '#7defff');
+        }
+      }
       // shadow
       SPR.ell(ctx, p.x, GY, 10, 2.5, 'rgba(0,0,0,0.4)');
       var blink = p.invuln > 0 && Math.floor(W.time * 24) % 2 === 0 && p.hurtT <= 0;
@@ -2172,8 +2130,15 @@
     // ---- shots ----
     for (i = 0; i < W.shots.length; i++) {
       var s = W.shots[i];
-      ctx.drawImage(SPR.props.web, Math.round(s.x - 5), Math.round(s.y - 5));
-      SPR.px(ctx, s.x - s.vx * 1.2 - 1, s.y - s.vy * 1.2 - 1, 2, 2, 'rgba(200,247,255,0.55)');
+      if (s.buff) {
+        SPR.ell(ctx, s.x, s.y, 7, 7, 'rgba(255,215,90,0.35)');
+        ctx.drawImage(SPR.tinted(SPR.props.web, '#ffd75e'), Math.round(s.x - 5), Math.round(s.y - 5));
+        SPR.px(ctx, s.x - s.vx * 1.6 - 1, s.y - s.vy * 1.6 - 1, 3, 3, 'rgba(125,239,255,0.75)');
+        SPR.px(ctx, s.x - s.vx * 2.8 - 1, s.y - s.vy * 2.8 - 1, 2, 2, 'rgba(255,226,122,0.7)');
+      } else {
+        ctx.drawImage(SPR.props.web, Math.round(s.x - 5), Math.round(s.y - 5));
+        SPR.px(ctx, s.x - s.vx * 1.2 - 1, s.y - s.vy * 1.2 - 1, 2, 2, 'rgba(200,247,255,0.55)');
+      }
     }
 
     // ---- enemy projectiles ----
@@ -2382,7 +2347,7 @@
     if (S.mode === 'title') {
       titleT += dt;
       drawTitle();
-    } else if (S.mode === 'playing' || S.mode === 'paused' || S.mode === 'clue' || S.mode === 'upgrade' || S.mode === 'gameover') {
+    } else if (S.mode === 'playing' || S.mode === 'paused' || S.mode === 'clue' || S.mode === 'gameover') {
       if (S.mode === 'playing') {
         accum += dt;
         var steps = 0;
@@ -2409,9 +2374,9 @@
       var p = W ? W.player : null;
       return {
         mode: S.mode, stage: S.stageIndex, score: S.score, lives: S.lives, hp: S.hp, maxHp: S.maxHp,
-        gauge: S.gauge, rescued: S.rescued.slice(), upgrades: { web: S.upgrades.web, leg: S.upgrades.leg, hp: S.upgrades.hp, ult: S.upgrades.ult },
+        gauge: S.gauge, rescued: S.rescued.slice(),
         VW: VW, VH: VH,
-        player: p ? { x: p.x, y: p.y, onGround: p.onGround, state: p.state, facing: p.facing, dead: p.dead, invuln: p.invuln } : null,
+        player: p ? { x: p.x, y: p.y, onGround: p.onGround, state: p.state, facing: p.facing, dead: p.dead, invuln: p.invuln, webBuffTimer: p.webBuffTimer } : null,
         camX: W ? W.camX : 0, arenaLocked: W ? W.arenaLocked : false, arenaStart: W ? W.arenaStart : 0,
         length: W ? W.length : 0, checkpointX: W ? W.checkpointX : 0,
         enemies: W ? W.enemies.filter(function (e) { return e.alive; }).length : 0,
@@ -2419,6 +2384,7 @@
         cages: W ? W.cages.map(function (c) { return { idx: c.idx, x: c.x, hp: c.hp, locked: c.locked, rescued: c.rescued }; }) : [],
         boss: W && W.boss ? { id: W.boss.id, hp: W.boss.hp, maxHp: W.boss.maxHp, state: W.boss.state, phase: W.boss.phase, action: W.boss.action, dead: W.boss.dead, deadT: W.boss.deadT, x: W.boss.x } : null,
         shots: W ? W.shots.length : 0, eprojs: W ? W.eprojs.length : 0,
+        powerPickups: W ? W.pickups.filter(function (pk) { return pk.kind === 'power'; }).length : 0,
         crates: W ? W.crates.map(function (c) { return { x: c.x, alive: c.alive }; }) : [],
         pickups: W ? W.pickups.length : 0, beams: W ? W.beams.length : 0,
         clearTimer: W ? W.clearTimer : -1, hitstop: W ? W.hitstop : 0
@@ -2443,12 +2409,8 @@
     rescueAllCages: function () { if (W) W.cages.forEach(function (c) { hitCage(c, 9999); }); },
     setGauge: function (v) { S.gauge = v; updateHud(true); },
     addScore: function (n) { S.score += n; updateHud(true); },
-    giveUpgrade: function (id) {
-      var u = null;
-      for (var i = 0; i < DATA.upgrades.length; i++) if (DATA.upgrades[i].id === id) u = DATA.upgrades[i];
-      if (u && S.upgrades[id] < u.max) { S.upgrades[id]++; if (id === 'hp') { S.maxHp = 100 + 25 * S.upgrades.hp; S.hp = S.maxHp; } updateHud(true); }
-    },
-    openUpgrade: function () { if (W) openUpgradePanel(); },
+    giveBuff: function () { if (W) { W.player.webBuffTimer = WEB_BUFF_TIME; updateHud(true); } },
+    spawnPower: function (x) { if (W) spawnPickup('power', x != null ? x : W.player.x + 30, GY - 20); },
     forceEnding: function () { if (W) startEnding(); },
     clearEnemies: function () { if (W) { W.enemies.length = 0; W.eprojs.length = 0; W.spawnIdx = W.spawns.length; } },
     damagePlayer: function (n) { if (W) damagePlayer(n || 10, -1); },

@@ -1,6 +1,6 @@
 /* ============================================================
    SPIDER-MAN: 민규의 구출 작전 — data.js
-   Stages, enemies, bosses, upgrades, girlfriends, story scripts
+   Stages, enemies, bosses, power-up item drops, girlfriends, story scripts
    ============================================================ */
 (function () {
   'use strict';
@@ -41,14 +41,6 @@
     solo:    { id: 'solo',    name: '닥터 솔로 & 거대 하트브레이커 메크', short: 'HEARTBREAKER', hp: 2880, w: 92, h: 88, score: 5000, color: '#c04dff' }
   };
 
-  /* ---------------- Upgrades ---------------- */
-  DATA.upgrades = [
-    { id: 'web', name: '거미줄 화력',   icon: 'web', desc: '거미줄 데미지 +25% · 연사 속도 증가', max: 5, costs: [300, 600, 1000, 1500, 2200] },
-    { id: 'leg', name: '거미다리 강화', icon: 'leg', desc: '근접 데미지 +30% · 공격 범위 증가',   max: 5, costs: [350, 700, 1100, 1600, 2300] },
-    { id: 'hp',  name: '최대 체력',     icon: 'hp',  desc: '최대 체력 +25 · 즉시 전체 회복',      max: 4, costs: [400, 800, 1300, 2000] },
-    { id: 'ult', name: '필살기 충전',   icon: 'ult', desc: '게이지 충전 +25% · 필살기 데미지 +20%', max: 4, costs: [300, 650, 1100, 1700] }
-  ];
-
   /* ---------------- Stages (4) ---------------- */
   DATA.stages = [
     /* ================= STAGE 1 ================= */
@@ -70,8 +62,8 @@
       girls: [ { x: 940 }, { x: 1830 } ],
       crates: [
         { x: 360, drop: 'score' }, { x: 660, drop: 'heart' }, { x: 1000, drop: null },
-        { x: 1250, drop: 'core' }, { x: 1500, drop: 'orb' }, { x: 1780, drop: null },
-        { x: 2040, drop: 'score' }, { x: 2270, drop: 'orb' }
+        { x: 1250, drop: 'power' }, { x: 1500, drop: 'orb' }, { x: 1780, drop: null },
+        { x: 2040, drop: 'score' }, { x: 2160, drop: 'power' }, { x: 2270, drop: 'orb' }
       ],
       barrels: [ { x: 770 }, { x: 1440 }, { x: 1930 } ],
       spawns: [
@@ -108,7 +100,7 @@
       girls: [ { x: 880 }, { x: 1900 } ],
       crates: [
         { x: 330, drop: 'orb' }, { x: 640, drop: null }, { x: 1060, drop: 'heart' },
-        { x: 1400, drop: 'score' }, { x: 1740, drop: 'core' }, { x: 2090, drop: 'score' },
+        { x: 1400, drop: 'score' }, { x: 1740, drop: 'power' }, { x: 1950, drop: 'power' }, { x: 2090, drop: 'score' },
         { x: 2400, drop: 'orb' }
       ],
       barrels: [ { x: 560 }, { x: 1320 }, { x: 2010 }, { x: 2260 } ],
@@ -148,7 +140,7 @@
       girls: [ { x: 900 }, { x: 2050 } ],
       crates: [
         { x: 320, drop: 'score' }, { x: 620, drop: 'heart' }, { x: 1040, drop: null },
-        { x: 1360, drop: 'core' }, { x: 1700, drop: 'orb' }, { x: 1960, drop: 'score' },
+        { x: 1360, drop: 'power' }, { x: 1700, drop: 'orb' }, { x: 1960, drop: 'score' }, { x: 2140, drop: 'power' },
         { x: 2280, drop: 'heart' }, { x: 2520, drop: 'orb' }
       ],
       barrels: [ { x: 560 }, { x: 1260 }, { x: 1860 }, { x: 2360 } ],
@@ -188,9 +180,9 @@
       ],
       girls: [ { x: 900 }, { x: 3340, locked: true } ],
       crates: [
-        { x: 300, drop: 'heart' }, { x: 620, drop: 'orb' }, { x: 1060, drop: 'core' },
+        { x: 300, drop: 'heart' }, { x: 620, drop: 'orb' }, { x: 1060, drop: 'power' },
         { x: 1400, drop: 'score' }, { x: 1760, drop: 'heart' }, { x: 2100, drop: 'orb' },
-        { x: 2420, drop: 'core' }, { x: 2660, drop: 'score' }
+        { x: 2420, drop: 'power' }, { x: 2660, drop: 'score' }
       ],
       barrels: [ { x: 540 }, { x: 1300 }, { x: 1900 }, { x: 2440 } ],
       spawns: [
@@ -301,7 +293,8 @@
     '거미줄 노드나 적 근처에서 점프를 누르면 거미줄 이동!',
     '공중에서 점프 한 번 더 = 거미줄 이동 / 공중 점프',
     '특수(거미다리)는 적 탄환도 지워버린다!',
-    '필살기 게이지는 적을 공격하면 차오른다!'
+    '필살기 게이지는 적을 공격하면 차오른다!',
+    '⚡ 금빛 아이템을 먹으면 3초 동안 기본 공격이 강화된다! (보스전 제외)'
   ];
 
   window.DATA = DATA;

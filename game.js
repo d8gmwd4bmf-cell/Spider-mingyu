@@ -27,7 +27,7 @@
   var W = null; // world runtime
   var titleT = 0;
   var lastTs = 0, accum = 0;
-  var toastTimer = null, bannerTimer = null;
+  var toastTimer = null, bannerTimer = null, lifeToastTimer = null;
 
   /* ---------------- helpers ---------------- */
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -56,7 +56,7 @@
       'hudHpFill', 'hudHpText', 'hudLives', 'hudBuff', 'hudBuffTime', 'hudBuffFill',
       'hudStageName', 'hudProgressFill', 'hudBoss', 'hudBossName', 'hudBossFill', 'hudBossPhase',
       'btnPause', 'btnMute', 'stageBanner', 'sbStage', 'sbTitle', 'sbSub', 'warnBanner',
-      'rescueToast', 'rtPortrait', 'rtName', 'rtLine', 'rtCount',
+      'rescueToast', 'rtPortrait', 'rtName', 'rtLine', 'rtCount', 'lifeToast',
       'clueModal', 'clueSpeaker', 'clueText', 'btnClueNext',
       'pauseScreen', 'btnResume', 'btnRestartStage', 'btnRestartAll', 'btnPauseMute',
       'gameoverScreen', 'goScore', 'goRescue', 'btnRetry', 'btnGameOverTitle',
@@ -245,9 +245,10 @@
     S.mode = 'title';
     W = null;
     setHudVisible(false);
-    ['pauseScreen', 'gameoverScreen', 'clueModal', 'rescueToast', 'warnBanner'].forEach(function (k) {
+    ['pauseScreen', 'gameoverScreen', 'clueModal', 'rescueToast', 'warnBanner', 'lifeToast'].forEach(function (k) {
       els[k].classList.add('hidden');
     });
+    if (lifeToastTimer) { clearTimeout(lifeToastTimer); lifeToastTimer = null; }
     hideBuffHud();
     els.titleScreen.classList.remove('hidden');
     els.stageBanner.classList.add('hidden');
@@ -326,6 +327,8 @@
     els.pauseScreen.classList.add('hidden');
     els.clueModal.classList.add('hidden');
     els.gameoverScreen.classList.add('hidden');
+    els.lifeToast.classList.add('hidden');
+    if (lifeToastTimer) { clearTimeout(lifeToastTimer); lifeToastTimer = null; }
     hideBuffHud();
 
     // stage banner
@@ -435,6 +438,8 @@
     var lv = '';
     for (var i = 0; i < Math.max(0, S.lives); i++) lv += '<span class="life">♥</span>';
     if (hudCache.lives !== lv) { hudCache.lives = lv; els.hudLives.innerHTML = lv; }
+    var manyLives = S.lives > 3;
+    if (hudCache.livesMany !== manyLives) { hudCache.livesMany = manyLives; els.hudLives.classList.toggle('many', manyLives); }
     updateBuffHud();
     if (W) {
       setText(els.hudStageName, 'stage', W.def.name + ' · ' + W.def.title);
@@ -490,8 +495,9 @@
   function addDebris(x, y) {
     for (var i = 0; i < 8; i++) W.particles.push(mkParticle(x, y, rnd(-2, 2), rnd(-2.6, -0.6), 22, i % 2 ? '#8b5a2b' : '#4de1ff', 3, 0.16));
   }
-  function addText(x, y, text, col) {
-    W.texts.push({ x: x, y: y, text: String(text), col: col || '#fff', life: 44, maxLife: 44 });
+  function addText(x, y, text, col, size, life) {
+    var lf = life || 44;
+    W.texts.push({ x: x, y: y, text: String(text), col: col || '#fff', life: lf, maxLife: lf, size: size || 10 });
   }
   function addRing(x, y, col, r) {
     W.effects.push({ type: 'ring', x: x, y: y, t: 0, dur: 22, r: r || 40, col: col || '#4de1ff' });
@@ -826,8 +832,40 @@
     updateHud(true);
   }
 
+  // Boss clear reward: +1 life heart for the rest of the run. There is no upper
+  // cap in code (natural max is 7 = 3 starting lives + 1 per each of the 4 boss
+  // clears); the HUD switches to a compact heart row via #hudLives.many above 3.
+  // The big floating text is shown on every stage; the DOM toast is skipped on
+  // the final stage where the rescue toast already occupies the same spot.
+  function grantBossClearLife(showToast) {
+    S.lives++;
+    var p = W.player;
+    var fx = clamp(p.x, W.camX + 90, W.camX + VW - 90);
+    var fy = clamp(p.y - 46, 110, 190);
+    addText(fx, fy, '보스 클리어! ♥ +1', '#ff7ab8', 18, 110);
+    for (var i = 0; i < 18; i++) {
+      var a = i / 18 * Math.PI * 2 + rnd(-0.2, 0.2);
+      W.particles.push(mkParticle(fx, fy + 26, Math.cos(a) * rnd(1.2, 2.6), Math.sin(a) * rnd(1.2, 2.6) - 0.9, 36, i % 2 ? '#ff4fa3' : '#ffd1e8', 3, 0.05));
+    }
+    addRing(fx, fy + 26, '#ff4fa3', 56);
+    SFX.play('lifeup');
+    if (showToast) showLifeToast();
+    updateHud(true);
+  }
+
+  function showLifeToast() {
+    if (!els.lifeToast) return;
+    els.lifeToast.classList.remove('hidden');
+    els.lifeToast.classList.remove('pop');
+    void els.lifeToast.offsetWidth;
+    els.lifeToast.classList.add('pop');
+    if (lifeToastTimer) clearTimeout(lifeToastTimer);
+    lifeToastTimer = setTimeout(function () { els.lifeToast.classList.add('hidden'); lifeToastTimer = null; }, 1900);
+  }
+
   function onBossDefeated() {
     var st = S.stageIndex;
+    grantBossClearLife(st !== 3);
     if (st === 3) {
       // guarantee 8/8: force rescue any remaining girlfriends
       var remaining = [];
@@ -2159,10 +2197,11 @@
     ctx.textBaseline = 'middle';
     for (i = 0; i < W.texts.length; i++) {
       var tx = W.texts[i];
-      var a = Math.min(1, tx.life / 14);
+      var a = Math.min(1, tx.life / (tx.size > 12 ? 24 : 14));
       ctx.globalAlpha = a;
-      ctx.font = '800 10px "Barlow Condensed", Pretendard, "Noto Sans KR", sans-serif';
-      ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+      var fsz = tx.size || 10;
+      ctx.font = '800 ' + fsz + 'px "Barlow Condensed", Pretendard, "Noto Sans KR", sans-serif';
+      ctx.lineWidth = Math.max(2.5, fsz * 0.28); ctx.lineJoin = 'round';
       ctx.strokeStyle = 'rgba(10,6,20,0.9)';
       ctx.strokeText(tx.text, tx.x, tx.y);
       ctx.fillStyle = tx.col;

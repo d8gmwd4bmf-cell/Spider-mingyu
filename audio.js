@@ -131,6 +131,15 @@ window.SFX = (function () {
       var notes = [72, 76, 79, 84];
       for (var i = 0; i < notes.length; i++) tone(sfxGain, midiFreq(notes[i]), t0 + i * 0.055, 0.12, 'square', 0.09);
     },
+    lifeup: function (t0) {
+      var notes = [79, 84, 88, 91, 96, 100];
+      for (var i = 0; i < notes.length; i++) {
+        var last = i === notes.length - 1;
+        tone(sfxGain, midiFreq(notes[i]), t0 + i * 0.065, last ? 0.45 : 0.14, 'square', 0.095);
+        tone(sfxGain, midiFreq(notes[i] - 12), t0 + i * 0.065, last ? 0.45 : 0.14, 'triangle', 0.085);
+      }
+      noise(sfxGain, t0, 0.18, 0.05, 'highpass', 3600);
+    },
     buff: function (t0) {
       var notes = [76, 81, 88, 93];
       for (var i = 0; i < notes.length; i++) {

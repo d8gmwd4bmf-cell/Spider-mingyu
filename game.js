@@ -36,8 +36,8 @@
   function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
   // stats (no permanent upgrades — basic web attack can be buffed for 3s by the power item)
-  var WEB_BASE_DMG = 5, WEB_BASE_INTERVAL = 7;
-  var WEB_BUFF_TIME = 3.0, WEB_BUFF_DMG = 10, WEB_BUFF_INTERVAL = 4;
+  var WEB_BASE_DMG = 5, WEB_BASE_INTERVAL = 9; // fire rate x3/4: 7 -> 9 frames
+  var WEB_BUFF_TIME = 3.0, WEB_BUFF_DMG = 10, WEB_BUFF_INTERVAL = 5; // buffed fire rate x3/4: 4 -> 5 frames
   function webDmg(buffed) { return buffed ? WEB_BUFF_DMG : WEB_BASE_DMG; }
   function webInterval(buffed) { return buffed ? WEB_BUFF_INTERVAL : WEB_BASE_INTERVAL; }
   function legDmg() { return 14; }
@@ -1034,10 +1034,16 @@
   /* ============================================================
      ENEMIES
      ============================================================ */
-  function spawnEnemy(type, x) {
+  function spawnEnemy(type, x, bossSummon) {
     var def = DATA.enemies[type];
     var hpMul = (W.def && W.def.enemyHpMul) || 1;
-    var hp = def.hp * hpMul;
+    var hp;
+    if (bossSummon || W.arenaLocked || (W.boss && !W.boss.dead)) {
+      // boss-fight summons: half of the enemy's base HP (ignores stage enemyHpMul)
+      hp = Math.round(def.hp * 0.5);
+    } else {
+      hp = def.hp * hpMul;
+    }
     var e = {
       id: W.nextId++, type: type, def: def, x: x, y: GY, vx: 0, vy: 0,
       w: def.w, h: def.h, hp: hp, maxHp: hp,
@@ -1393,8 +1399,8 @@
       }
     } else if (b.action === 'spawn') {
       if (b.actionT === 18) {
-        spawnEnemy('grunt', clamp(b.x - 70, avM.l + 30, avM.r - 30));
-        spawnEnemy('dasher', clamp(b.x + 20, avM.l + 30, avM.r - 30));
+        spawnEnemy('grunt', clamp(b.x - 70, avM.l + 30, avM.r - 30), true);
+        spawnEnemy('dasher', clamp(b.x + 20, avM.l + 30, avM.r - 30), true);
         addExplosion(b.x - 30, GY - 8, 0.7);
       }
       if (b.actionT > 42) { b.action = 'idle'; b.actionT = 0; }
@@ -1718,8 +1724,8 @@
       }
     } else if (b.action === 'summon') {
       if (b.actionT === 16) {
-        spawnEnemy('special', clamp(b.x - 72, avS.l + 40, avS.r - 40));
-        spawnEnemy('special', clamp(b.x - 126, avS.l + 40, avS.r - 40));
+        spawnEnemy('special', clamp(b.x - 72, avS.l + 40, avS.r - 40), true);
+        spawnEnemy('special', clamp(b.x - 126, avS.l + 40, avS.r - 40), true);
       }
       if (b.actionT > 46) { b.action = 'idle'; b.actionT = 0; }
     } else if (b.action === 'missiles') {

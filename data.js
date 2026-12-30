@@ -38,7 +38,7 @@
     crusher: { id: 'crusher', name: '철갑 괴물 크러셔',             short: 'CRUSHER',   hp: 840,  w: 74, h: 56, score: 2000, color: '#ff5a4d' },
     mecha:   { id: 'mecha',   name: '조립장 지배자 메카-하트',       short: 'MECHA-HEART', hp: 690,  w: 66, h: 66, score: 2600, color: '#ff4fa3' },
     cupid:   { id: 'cupid',   name: '변이체 큐피드-X',              short: 'CUPID-X',   hp: 830,  w: 56, h: 58, score: 3200, color: '#ff7ad9' },
-    solo:    { id: 'solo',    name: '닥터 솔로 & 거대 하트브레이커 메크', short: 'HEARTBREAKER', hp: 2880, w: 92, h: 88, score: 5000, color: '#c04dff' }
+    solo:    { id: 'solo',    name: '닥터 솔로 & 거대 하트브레이커 메크', short: 'HEARTBREAKER', hp: 1440, w: 92, h: 88, score: 5000, color: '#c04dff' }
   };
 
   /* ---------------- Stages (4) ---------------- */
@@ -48,6 +48,7 @@
       id: 1, name: 'STAGE 1', title: '습격당한 도시', theme: 'city',
       sub: '노을빛으로 물든 도시 거리. 괴물들이 여자친구들을 끌고 가고 있다!',
       length: 3000,
+      enemyHpMul: 1.5, // STAGE 1: regular mobs spawn with 1.5x HP
       platforms: [
         { x: 560,  y: 172, w: 96 },
         { x: 1040, y: 152, w: 80 },
@@ -85,6 +86,7 @@
       id: 2, name: 'STAGE 2', title: '비밀 연구소', theme: 'lab',
       sub: '푸른 액체가 가득한 유리 탱크와 레이저. 이곳에서 무언가 끔찍한 실험이…',
       length: 3300,
+      enemyHpMul: 1.5, // STAGE 2: regular mobs spawn with 1.5x HP
       platforms: [
         { x: 460,  y: 168, w: 84 },
         { x: 760,  y: 144, w: 76 },
@@ -125,6 +127,7 @@
       id: 3, name: 'STAGE 3', title: '괴물의 공장', theme: 'factory',
       sub: '컨베이어 벨트와 증기, 용광로의 붉은 빛. 납치된 여자친구들이 이 안 어딘가에…',
       length: 3200,
+      enemyHpMul: 1.5, // STAGE 3: regular mobs spawn with 1.5x HP
       platforms: [
         { x: 480,  y: 174, w: 104, conveyor: 1 },
         { x: 900,  y: 158, w: 90 },
@@ -164,7 +167,7 @@
       id: 4, name: 'FINAL STAGE', title: '최후의 결전', theme: 'fortress',
       sub: '폭풍우가 몰아치는 요새 옥상. 마지막 두 명의 여자친구와 최종 보스가 기다린다!',
       length: 3400,
-      enemyHpMul: 2, // FINAL STAGE: all regular mobs spawn with 2x HP (incl. boss-summoned ones)
+      enemyHpMul: 2, // FINAL STAGE: regular mobs spawn with 2x HP (boss-fight summons use 0.5x base HP)
       platforms: [
         { x: 440,  y: 170, w: 86 },
         { x: 800,  y: 148, w: 80 },

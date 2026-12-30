@@ -293,7 +293,7 @@
     var arenaStart = def.length - DATA.ARENA_W;
     W = {
       def: def, theme: def.theme, length: def.length, arenaStart: arenaStart,
-      arenaLocked: false, camX: 0, shake: 0, flash: 0, frames: 0, time: 0,
+      arenaLocked: false, powerDropped: false, camX: 0, shake: 0, flash: 0, frames: 0, time: 0,
       player: {
         x: 48, y: GY, prevY: GY, vx: 0, vy: 0, facing: 1, onGround: true, coyote: 0, airHops: 1,
         invuln: 0, zipCD: 0, zipTarget: null, zipTime: 0, zipHits: null, zipDX: 0,
@@ -763,7 +763,6 @@
     if (roll < 0.08) spawnPickup('heart', e.x, e.y - 14);
     else if (roll < 0.17) spawnPickup('orb', e.x, e.y - 14);
     else if (roll < 0.26) spawnPickup('gem', e.x, e.y - 14);
-    else if (roll < 0.38 && canDropPower()) spawnPickup('power', e.x, e.y - 14);
     updateHud(true);
   }
 
@@ -778,7 +777,6 @@
     S.score += e.def.score;
     addText(e.x, e.y - e.h - 8, '+' + e.def.score, '#ffd23d');
     S.gauge = Math.min(100, S.gauge + 1.5);
-    if (canDropPower() && Math.random() < 0.12) spawnPickup('power', e.x, e.y - 14);
     updateHud(true);
   }
 
@@ -953,14 +951,14 @@
     }
     var p = W.player;
     if (hypot(p.x - br.x, (p.y - 10) - (br.y - 10)) < R - 8) damagePlayer(12, p.x < br.x ? -1 : 1);
-    if (canDropPower() && Math.random() < 0.35) spawnPickup('power', br.x, br.y - 14);
   }
 
   function canDropPower() {
-    return !!W && !W.arenaLocked && !W.boss;
+    return !!W && !W.powerDropped && !W.arenaLocked && !W.boss;
   }
 
   function spawnPickup(kind, x, y) {
+    if (kind === 'power') W.powerDropped = true;
     W.pickups.push({ kind: kind, x: x, y: y, vy: -2.2, t: Math.random() * 6, life: 900 });
   }
 

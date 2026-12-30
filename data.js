@@ -63,7 +63,7 @@
       crates: [
         { x: 360, drop: 'score' }, { x: 660, drop: 'heart' }, { x: 1000, drop: null },
         { x: 1250, drop: 'power' }, { x: 1500, drop: 'orb' }, { x: 1780, drop: null },
-        { x: 2040, drop: 'score' }, { x: 2160, drop: 'power' }, { x: 2270, drop: 'orb' }
+        { x: 2040, drop: 'score' }, { x: 2160, drop: 'score' }, { x: 2270, drop: 'orb' }
       ],
       barrels: [ { x: 770 }, { x: 1440 }, { x: 1930 } ],
       spawns: [
@@ -100,7 +100,7 @@
       girls: [ { x: 880 }, { x: 1900 } ],
       crates: [
         { x: 330, drop: 'orb' }, { x: 640, drop: null }, { x: 1060, drop: 'heart' },
-        { x: 1400, drop: 'score' }, { x: 1740, drop: 'power' }, { x: 1950, drop: 'power' }, { x: 2090, drop: 'score' },
+        { x: 1400, drop: 'score' }, { x: 1740, drop: 'power' }, { x: 1950, drop: 'score' }, { x: 2090, drop: 'score' },
         { x: 2400, drop: 'orb' }
       ],
       barrels: [ { x: 560 }, { x: 1320 }, { x: 2010 }, { x: 2260 } ],
@@ -140,7 +140,7 @@
       girls: [ { x: 900 }, { x: 2050 } ],
       crates: [
         { x: 320, drop: 'score' }, { x: 620, drop: 'heart' }, { x: 1040, drop: null },
-        { x: 1360, drop: 'power' }, { x: 1700, drop: 'orb' }, { x: 1960, drop: 'score' }, { x: 2140, drop: 'power' },
+        { x: 1360, drop: 'power' }, { x: 1700, drop: 'orb' }, { x: 1960, drop: 'score' }, { x: 2140, drop: 'score' },
         { x: 2280, drop: 'heart' }, { x: 2520, drop: 'orb' }
       ],
       barrels: [ { x: 560 }, { x: 1260 }, { x: 1860 }, { x: 2360 } ],
@@ -182,7 +182,7 @@
       crates: [
         { x: 300, drop: 'heart' }, { x: 620, drop: 'orb' }, { x: 1060, drop: 'power' },
         { x: 1400, drop: 'score' }, { x: 1760, drop: 'heart' }, { x: 2100, drop: 'orb' },
-        { x: 2420, drop: 'power' }, { x: 2660, drop: 'score' }
+        { x: 2420, drop: 'score' }, { x: 2660, drop: 'score' }
       ],
       barrels: [ { x: 540 }, { x: 1300 }, { x: 1900 }, { x: 2440 } ],
       spawns: [

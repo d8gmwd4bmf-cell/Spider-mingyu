@@ -36,8 +36,8 @@
   /* ---------------- Boss definitions (4) ---------------- */
   DATA.bosses = {
     crusher: { id: 'crusher', name: '철갑 괴물 크러셔',             short: 'CRUSHER',   hp: 840,  w: 74, h: 56, score: 2000, color: '#ff5a4d' },
-    mecha:   { id: 'mecha',   name: '조립장 지배자 메카-하트',       short: 'MECHA-HEART', hp: 1040, w: 66, h: 66, score: 2600, color: '#ff4fa3' },
-    cupid:   { id: 'cupid',   name: '변이체 큐피드-X',              short: 'CUPID-X',   hp: 1240, w: 56, h: 58, score: 3200, color: '#ff7ad9' },
+    mecha:   { id: 'mecha',   name: '조립장 지배자 메카-하트',       short: 'MECHA-HEART', hp: 690,  w: 66, h: 66, score: 2600, color: '#ff4fa3' },
+    cupid:   { id: 'cupid',   name: '변이체 큐피드-X',              short: 'CUPID-X',   hp: 830,  w: 56, h: 58, score: 3200, color: '#ff7ad9' },
     solo:    { id: 'solo',    name: '닥터 솔로 & 거대 하트브레이커 메크', short: 'HEARTBREAKER', hp: 2880, w: 92, h: 88, score: 5000, color: '#c04dff' }
   };
 
@@ -82,46 +82,7 @@
 
     /* ================= STAGE 2 ================= */
     {
-      id: 2, name: 'STAGE 2', title: '괴물의 공장', theme: 'factory',
-      sub: '컨베이어 벨트와 증기, 용광로의 붉은 빛. 납치된 여자친구들이 이 안 어딘가에…',
-      length: 3200,
-      platforms: [
-        { x: 480,  y: 174, w: 104, conveyor: 1 },
-        { x: 900,  y: 158, w: 90 },
-        { x: 1240, y: 172, w: 110, conveyor: -1 },
-        { x: 1620, y: 148, w: 86 },
-        { x: 1980, y: 170, w: 100, conveyor: 1 },
-        { x: 2300, y: 156, w: 90 }
-      ],
-      anchors: [
-        { x: 560, y: 112 }, { x: 1000, y: 98 }, { x: 1340, y: 116 },
-        { x: 1700, y: 90 }, { x: 2060, y: 112 }, { x: 2380, y: 100 }
-      ],
-      girls: [ { x: 880 }, { x: 1900 } ],
-      crates: [
-        { x: 330, drop: 'orb' }, { x: 640, drop: null }, { x: 1060, drop: 'heart' },
-        { x: 1400, drop: 'score' }, { x: 1740, drop: 'power' }, { x: 1950, drop: 'score' }, { x: 2090, drop: 'score' },
-        { x: 2400, drop: 'orb' }
-      ],
-      barrels: [ { x: 560 }, { x: 1320 }, { x: 2010 }, { x: 2260 } ],
-      spawns: [
-        { x: 420, t: 'grunt' }, { x: 540, t: 'spitter' }, { x: 700, t: 'dasher' },
-        { x: 800, t: 'grunt' }, { x: 1020, t: 'brute' }, { x: 1180, t: 'grunt' },
-        { x: 1300, t: 'special' }, { x: 1460, t: 'dasher' }, { x: 1560, t: 'spitter' },
-        { x: 1760, t: 'grunt' }, { x: 1850, t: 'dasher' }, { x: 2040, t: 'brute' },
-        { x: 2160, t: 'spitter' }, { x: 2280, t: 'special' }, { x: 2380, t: 'grunt' },
-        { x: 2460, t: 'grunt' }
-      ],
-      boss: 'mecha',
-      clue: {
-        speaker: '내레이션',
-        text: '공장의 거대한 기계가 납치된 여자친구들에게서 "집착·인연 에너지"를 뽑아내고 있다! 이 모든 것을 꾸민 자가 있다…'
-      }
-    },
-
-    /* ================= STAGE 3 ================= */
-    {
-      id: 3, name: 'STAGE 3', title: '비밀 연구소', theme: 'lab',
+      id: 2, name: 'STAGE 2', title: '비밀 연구소', theme: 'lab',
       sub: '푸른 액체가 가득한 유리 탱크와 레이저. 이곳에서 무언가 끔찍한 실험이…',
       length: 3300,
       platforms: [
@@ -155,7 +116,46 @@
       boss: 'cupid',
       clue: {
         speaker: '내레이션',
-        text: '연구소 기록: "8개의 인연을 가진 저 남자가 부럽다… 아니, 용서할 수 없다!" — 고독한 천재 "닥터 솔로(솔로군단장)"의 소행이다!'
+        text: '연구소 기록: "L-01 연애 에너지를 모아 \"집착·인연 에너지\"로 정제 중. 8개의 인연을 가진 저 남자가 부럽다… 아니, 용서할 수 없다!" — 고독한 천재 "닥터 솔로(솔로군단장)"의 소행임이 밝혀졌다!'
+      }
+    },
+
+    /* ================= STAGE 3 ================= */
+    {
+      id: 3, name: 'STAGE 3', title: '괴물의 공장', theme: 'factory',
+      sub: '컨베이어 벨트와 증기, 용광로의 붉은 빛. 납치된 여자친구들이 이 안 어딘가에…',
+      length: 3200,
+      platforms: [
+        { x: 480,  y: 174, w: 104, conveyor: 1 },
+        { x: 900,  y: 158, w: 90 },
+        { x: 1240, y: 172, w: 110, conveyor: -1 },
+        { x: 1620, y: 148, w: 86 },
+        { x: 1980, y: 170, w: 100, conveyor: 1 },
+        { x: 2300, y: 156, w: 90 }
+      ],
+      anchors: [
+        { x: 560, y: 112 }, { x: 1000, y: 98 }, { x: 1340, y: 116 },
+        { x: 1700, y: 90 }, { x: 2060, y: 112 }, { x: 2380, y: 100 }
+      ],
+      girls: [ { x: 880 }, { x: 1900 } ],
+      crates: [
+        { x: 330, drop: 'orb' }, { x: 640, drop: null }, { x: 1060, drop: 'heart' },
+        { x: 1400, drop: 'score' }, { x: 1740, drop: 'power' }, { x: 1950, drop: 'score' }, { x: 2090, drop: 'score' },
+        { x: 2400, drop: 'orb' }
+      ],
+      barrels: [ { x: 560 }, { x: 1320 }, { x: 2010 }, { x: 2260 } ],
+      spawns: [
+        { x: 420, t: 'grunt' }, { x: 540, t: 'spitter' }, { x: 700, t: 'dasher' },
+        { x: 800, t: 'grunt' }, { x: 1020, t: 'brute' }, { x: 1180, t: 'grunt' },
+        { x: 1300, t: 'special' }, { x: 1460, t: 'dasher' }, { x: 1560, t: 'spitter' },
+        { x: 1760, t: 'grunt' }, { x: 1850, t: 'dasher' }, { x: 2040, t: 'brute' },
+        { x: 2160, t: 'spitter' }, { x: 2280, t: 'special' }, { x: 2380, t: 'grunt' },
+        { x: 2460, t: 'grunt' }
+      ],
+      boss: 'mecha',
+      clue: {
+        speaker: '내레이션',
+        text: '공장의 거대한 기계가 납치된 여자친구들에게서 "집착·인연 에너지"를 대량으로 뽑아내고 있다! 이 에너지가 흘러 들어가는 곳은… 폭풍우가 몰아치는 최후의 요새다!'
       }
     },
 

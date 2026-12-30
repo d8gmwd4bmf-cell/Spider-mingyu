@@ -342,7 +342,9 @@
     if (bannerTimer) clearTimeout(bannerTimer);
     bannerTimer = setTimeout(function () { els.stageBanner.classList.add('hidden'); }, 2600);
 
-    var track = ['stage1', 'stage2', 'stage3', 'stage4'][i] || 'stage1';
+    // BGM follows the stage THEME (stages 2 and 3 were swapped, music stays with its world)
+    var THEME_TRACK = { city: 'stage1', factory: 'stage2', lab: 'stage3', fortress: 'stage4' };
+    var track = THEME_TRACK[def.theme] || ['stage1', 'stage2', 'stage3', 'stage4'][i] || 'stage1';
     SFX.music(track);
     updateHud(true);
   }
@@ -1167,6 +1169,21 @@
   /* ============================================================
      BOSSES
      ============================================================ */
+  /* ============================================================
+     ARENA VIEW (visible play field when the boss arena is locked)
+     Camera locks at min(arenaStart, length - VW); on phone screens
+     (VW < 640) the right part of the 640-wide arena is off-screen,
+     so in-arena entities must use this visible range, not W.length.
+     ============================================================ */
+  function arenaView() {
+    var maxCam = Math.max(0, W.length - VW);
+    var lockCam = clamp(Math.min(W.arenaStart, maxCam), 0, maxCam);
+    var l = Math.max(W.arenaStart, lockCam);
+    var r = Math.min(W.length, lockCam + VW);
+    if (r - l < 40) r = l + 40;
+    return { l: l, r: r };
+  }
+
   function spawnBoss(defId) {
     var def = DATA.bosses[defId];
     var b = {
@@ -1176,7 +1193,9 @@
       telegraph: 0, vx: 0, vy: 0, grounded: true, dead: false, deadT: 0,
       cycle: 0, sub: 0, laserY: 0, aimX: 0, aimY: 0, homeY: 120,
       chargeDir: -1, hiddenT: 0, spawnSide: W.length - 120, animBaseX: W.length - 120,
-      arrowXs: []
+      arrowXs: [],
+      // cupid revamp: move-bag rotation (no back-to-back repeats) + dive/blink state
+      moveBag: [], lastMove: null, diveSX: 0, diveSY: 0, diveDir: 1, fanAngles: []
     };
     W.boss = b;
     els.hudBoss.classList.remove('hidden');
@@ -1215,7 +1234,10 @@
     }
     if (b.state === 'enter') {
       b.t++;
-      b.x += ((W.length - 132) - b.x) * 0.08;
+      // slide in toward a spot that is inside the visible arena
+      var avE = arenaView();
+      var enterX = clamp(W.length - 132, avE.l + 110, avE.r - 110);
+      b.x += (enterX - b.x) * 0.08;
       if (b.id === 'mecha') b.y = 152;
       else if (b.id === 'cupid') b.y = 126;
       else b.y = GY;
@@ -1249,8 +1271,9 @@
     if (b.action === 'idle') { b.action = 'walk'; b.actionT = 0; }
     if (b.action === 'walk') {
       b.facing = p.x < b.x ? -1 : 1;
+      var avC = arenaView();
       b.x += b.facing * (b.phase === 2 ? 0.9 : 0.68);
-      b.x = clamp(b.x, W.arenaStart + 60, W.length - 56);
+      b.x = clamp(b.x, avC.l + 56, avC.r - 56);
       if (b.actionT > 68 || Math.abs(p.x - b.x) < 78) {
         var r = Math.random();
         var dist = Math.abs(p.x - b.x);
@@ -1266,8 +1289,8 @@
     } else if (b.action === 'charge') {
       b.x += b.chargeDir * (b.phase === 2 ? 3.9 : 3.2);
       if (b.actionT % 3 === 0) W.particles.push(mkParticle(b.x - b.chargeDir * 22, GY - 6, -b.chargeDir * 0.6, -0.4, 14, '#c99a8a', 3, 0));
-      if (b.x <= W.arenaStart + 48 || b.x >= W.length - 46) {
-        b.x = clamp(b.x, W.arenaStart + 48, W.length - 46);
+      if (b.x <= W.arenaStart + 56 || b.x >= arenaView().r - 56) {
+        b.x = clamp(b.x, W.arenaStart + 56, arenaView().r - 56);
         W.shake = Math.max(W.shake, 8); SFX.play('boom');
         addExplosion(b.x, GY - 20, 1.0);
         b.action = 'stun'; b.actionT = 0;
@@ -1315,8 +1338,10 @@
       SFX.play('boom'); addText(b.x, b.y - b.h - 12, 'OVERDRIVE!', '#ff4fa3');
     }
     b.facing = p.x < b.x ? -1 : 1;
-    var targetX = clamp(p.x + 96, W.arenaStart + 130, W.length - 110);
+    var avM = arenaView();
+    var targetX = clamp(p.x + 96, avM.l + 130, avM.r - 110);
     b.x += (targetX - b.x) * 0.018;
+    b.x = clamp(b.x, avM.l + 120, avM.r - 100);
     b.homeY = 110 + Math.sin(b.t * 0.035) * 14;
     b.y = b.homeY + 44;
     b.actionT++;
@@ -1368,14 +1393,14 @@
       }
     } else if (b.action === 'spawn') {
       if (b.actionT === 18) {
-        spawnEnemy('grunt', clamp(b.x - 70, W.arenaStart + 30, W.length - 30));
-        spawnEnemy('dasher', clamp(b.x + 20, W.arenaStart + 30, W.length - 30));
+        spawnEnemy('grunt', clamp(b.x - 70, avM.l + 30, avM.r - 30));
+        spawnEnemy('dasher', clamp(b.x + 20, avM.l + 30, avM.r - 30));
         addExplosion(b.x - 30, GY - 8, 0.7);
       }
       if (b.actionT > 42) { b.action = 'idle'; b.actionT = 0; }
     } else if (b.action === 'bombs') {
       if (b.actionT === 5 || b.actionT === 24 || b.actionT === 43) {
-        var bx2 = clamp(p.x + rnd(-60, 60), W.arenaStart + 30, b.x - 40);
+        var bx2 = clamp(p.x + rnd(-60, 60), avM.l + 30, Math.max(avM.l + 40, b.x - 40));
         W.eprojs.push({ type: 'bomb', x: bx2, y: 36, vx: 0, vy: 1.2, grav: 0.16, dmg: 12, r: 6, life: 220, explodeR: 34 });
       }
       if (b.actionT > 74) { b.action = 'idle'; b.actionT = 0; }
@@ -1391,96 +1416,243 @@
     return hypot(px - (x0 + t * dx), py - (y0 + t * dy));
   }
 
+  /* ------------------------------------------------------------------
+     CUPID-X (변이체 큐피드-X) — Stage 2 (비밀 연구소) boss
+     All positions are clamped to the VISIBLE arena every tick and on
+     every teleport / dive / hover calculation (arenaView()).
+     4 telegraphed moves in a shuffled bag (never twice in a row):
+       diveTele -> dive  : 급강하 돌진 (red aim line, low skim = punish window)
+       fan               : 부채꼴 화살 세례 (5 arrows / 7 in phase 2)
+       hearts            : 유도 하트 웨이브 (3 / 4 hearts, homes briefly then straightens)
+       blink             : 순간이동 + 십자 탄막 (phase 2: Blink -> Dive combo)
+     Phase 2 (<50% HP): faster tempo + golden/pink aura pulse.
+     ------------------------------------------------------------------ */
+  var CUPID_PAD = 68; // sprite half-width (44) + 24px safety margin from the screen edge
+  function cupidXBounds() {
+    var av = arenaView();
+    var lo = av.l + CUPID_PAD, hi = av.r - CUPID_PAD;
+    if (hi < lo) { var mid = (av.l + av.r) / 2; lo = hi = mid; }
+    return [lo, hi];
+  }
+
+  function cupidNextMove(b) {
+    if (!b.moveBag || !b.moveBag.length) {
+      var pool = ['diveTele', 'fan', 'hearts', 'blink'];
+      for (var i = pool.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+      }
+      b.moveBag = pool;
+    }
+    if (b.moveBag.length > 1 && b.moveBag[b.moveBag.length - 1] === b.lastMove) {
+      var k = b.moveBag.length - 1;
+      var tmp = b.moveBag[k]; b.moveBag[k] = b.moveBag[0]; b.moveBag[0] = tmp;
+    }
+    var m = b.moveBag.pop();
+    b.lastMove = m;
+    return m;
+  }
+
+  function startCupidMove(b, mv, phase2) {
+    var p = W.player;
+    b.action = mv; b.actionT = 0; b.sub = 0; b.telegraph = 0;
+    b.lastMove = mv;
+    if (mv === 'diveTele') {
+      b.aimX = p.x; b.aimY = GY - 18;
+      b.diveDir = p.x >= b.x ? 1 : -1;
+      b.telegraph = phase2 ? 26 : 36;
+      SFX.play('warning');
+    } else if (mv === 'fan') {
+      var sx = b.x, sy = b.y - 26;
+      var base = Math.atan2((p.y - 12) - sy, p.x - sx);
+      var n = phase2 ? 7 : 5;
+      var step = phase2 ? 0.145 : 0.21;
+      b.fanAngles = [];
+      for (var i = 0; i < n; i++) b.fanAngles.push(base + (i - (n - 1) / 2) * step);
+      b.telegraph = phase2 ? 20 : 28;
+      SFX.play('powerup');
+    } else if (mv === 'hearts') {
+      b.telegraph = phase2 ? 12 : 18;
+      SFX.play('warning');
+    } else if (mv === 'blink') {
+      b.telegraph = phase2 ? 16 : 24;
+      SFX.play('warning');
+    }
+  }
+
+  function cupidCrossBarrage(b, volley) {
+    var sx = b.x, sy = b.y - 22;
+    var angs = volley === 1 ? [0, Math.PI, 0.62, Math.PI - 0.62] : [0.36, Math.PI - 0.36, 1.0, Math.PI - 1.0];
+    var spd = volley === 1 ? 3.4 : 3.9;
+    for (var i = 0; i < angs.length; i++) {
+      W.eprojs.push({ type: 'fanArrow', x: sx, y: sy, vx: Math.cos(angs[i]) * spd, vy: Math.sin(angs[i]) * spd, dmg: 10, r: 5, life: 240 });
+    }
+    addRing(sx, sy, '#ff7ad9', 28);
+    SFX.play('slash');
+  }
+
   function updateCupid(b) {
     var p = W.player;
     b.t++;
-    if (b.state === 'hidden') {
-      b.hiddenT--;
-      if (b.hiddenT <= 0) {
-        b.state = 'fight';
-        b.x = b.spawnSide;
-        b.homeY = 96;
-        b.y = b.homeY + 32;
-        addExplosion(b.x, b.y - 26, 0.8);
-        SFX.play('swing');
-        b.action = 'idle'; b.actionT = 0; b.cd = 45;
-      }
-      return;
+    var xb = cupidXBounds();
+    var loX = xb[0], hiX = xb[1];
+    var hoverY = 114, diveY = GY - 18;
+    function cx(v) { return clamp(v, loX, hiX); }
+    function clearCupidBeams() {
+      W.beams = W.beams.filter(function (bm) { return bm.id !== 'cupidDive' && bm.id !== 'cupidFan'; });
     }
+
     if (b.phase === 1 && b.hp < b.maxHp * 0.5) {
       b.phase = 2; W.shake = 7; W.flash = 0.5; addExplosion(b.x, b.y - 28, 1.2);
-      SFX.play('boom'); addText(b.x, b.y - b.h - 12, 'RAGE!', '#ff7ad9');
+      SFX.play('boom'); addText(b.x, b.y - b.h - 18, 'RAGE!', '#ff7ad9', 15);
+      addRing(b.x, b.y - 28, '#ff4fa3', 72);
+      for (var ri = 0; ri < 14; ri++) {
+        var ra = ri / 14 * Math.PI * 2;
+        W.particles.push(mkParticle(b.x, b.y - 28, Math.cos(ra) * rnd(1.6, 3.0), Math.sin(ra) * rnd(1.6, 3.0), 30, ri % 2 ? '#ff4fa3' : '#ffd23d', 3, 0.03));
+      }
+      clearCupidBeams();
+      b.action = 'idle'; b.actionT = 0; b.telegraph = 0;
     }
-    b.homeY = 94 + Math.sin(b.t * 0.05) * 12;
-    b.animBaseX = b.animBaseX || b.x;
-    b.x += (b.animBaseX - b.x) * 0.05;
-    b.y = b.homeY + 32;
+    var phase2 = b.phase === 2;
     b.facing = p.x < b.x ? -1 : 1;
     b.actionT++;
-    if (b.action === 'idle' && b.actionT > 40) {
-      b.cycle = (b.cycle + 1) % 4;
-      var acts = ['arrows', 'hearts', 'beamTele', 'teleport'];
-      var act = acts[b.cycle];
-      b.action = act; b.actionT = 0; b.sub = 0;
-      if (act === 'arrows') {
-        b.arrowXs = [];
-        var cnt = b.phase === 2 ? 8 : 5;
-        for (var i = 0; i < cnt; i++) {
-          b.arrowXs.push(clamp(W.arenaStart + 40 + i * ((W.length - W.arenaStart - 80) / (cnt - 1)) + rnd(-10, 10), W.arenaStart + 24, W.length - 24));
-        }
-        SFX.play('powerup');
-      } else if (act === 'hearts') {
-        SFX.play('shoot');
-      } else if (act === 'beamTele') {
-        b.aimX = p.x; b.aimY = p.y - 11;
-        b.telegraph = 40; SFX.play('warning');
+    // no telegraph beams may survive outside their own move (e.g. after a combo/interrupt)
+    if (b.action !== 'diveTele' && b.action !== 'fan') clearCupidBeams();
+
+    if (b.action === 'idle') {
+      var hy = hoverY + Math.sin(b.t * 0.045) * 12; // 102 .. 126
+      b.y += (hy - b.y) * 0.10;
+      if (b.actionT > (phase2 ? 26 : 42)) {
+        startCupidMove(b, cupidNextMove(b), phase2);
       }
-    }
-    if (b.action === 'arrows') {
-      if (b.actionT < 38) b.telegraph = 4;
-      if (b.actionT === 38) {
-        b.telegraph = 0;
-        for (var k = 0; k < b.arrowXs.length; k++) {
-          W.eprojs.push({ type: 'arrow', x: b.arrowXs[k], y: 16, vx: 0, vy: 4.4, dmg: 10, r: 5, life: 130, markerX: b.arrowXs[k] });
-        }
+
+    } else if (b.action === 'diveTele') {
+      // ---- 급강하 돌진: red lock-on aim line ----
+      var tele = phase2 ? 26 : 36;
+      b.aimX = cx(b.aimX);
+      b.aimY = diveY;
+      b.telegraph = Math.max(1, tele - b.actionT);
+      W.beams = W.beams.filter(function (bm) { return bm.id !== 'cupidDive'; });
+      W.beams.push({ line: true, id: 'cupidDive', x0: b.x, y0: b.y - 28, x1: b.aimX, y1: b.aimY, t: 1, lw: 6, c1: 'rgba(255,60,50,0.26)', c2: 'rgba(255,110,85,0.92)', c3: '#fff1ea' });
+      if (b.actionT >= tele) {
+        clearCupidBeams();
+        b.diveSX = b.x; b.diveSY = b.y;
+        b.diveDir = (b.aimX >= b.x) ? 1 : -1;
+        b.action = 'dive'; b.actionT = 0; b.telegraph = 0;
         SFX.play('slash');
       }
-      if (b.actionT > 72) { b.action = 'idle'; b.actionT = 0; }
-    } else if (b.action === 'hearts') {
-      if (b.actionT % 12 === 1 && b.sub < (b.phase === 2 ? 5 : 3)) {
-        b.sub++;
-        var sx = b.x, sy = b.y - 32;
-        var ang = Math.atan2((p.y - 12) - sy, p.x - sx) + rnd(-0.25, 0.25);
-        W.eprojs.push({ type: 'heart', x: sx, y: sy, vx: Math.cos(ang) * 1.8, vy: Math.sin(ang) * 1.8, dmg: 8, r: 5, life: 280, homing: 0.022, spd: 1.8 });
+
+    } else if (b.action === 'dive') {
+      var down = phase2 ? 12 : 15, skim = phase2 ? 40 : 54, rise = 24;
+      if (b.actionT <= down) {
+        var k = b.actionT / down;
+        b.x = cx(b.diveSX + (b.aimX - b.diveSX) * k);
+        b.y = b.diveSY + (diveY - b.diveSY) * k * k;
+        if (b.actionT % 2 === 0) W.particles.push(mkParticle(b.x, b.y - 24, rnd(-0.5, 0.5), rnd(-1.0, -0.3), 14, '#ff7ad9', 2, 0));
+        if (b.actionT === down) {
+          W.shake = Math.max(W.shake, 6); SFX.play('boom');
+          addExplosion(b.x, diveY - 4, 0.7);
+          for (var di = 0; di < 9; di++) W.particles.push(mkParticle(b.x + rnd(-22, 22), GY - 4, rnd(-1.1, 1.1), rnd(-1.5, -0.3), 18, '#ffb8ec', 2, 0.05));
+        }
+      } else if (b.actionT <= down + skim) {
+        // low skim = generous punish window (melee + web both reach)
+        b.x = cx(b.x + b.diveDir * (phase2 ? 1.5 : 1.2));
+        if (b.x <= loX + 0.05 || b.x >= hiX - 0.05) b.diveDir = -b.diveDir;
+        b.y = diveY + Math.sin(b.actionT * 0.3) * 2.5;
+        if (b.actionT % 5 === 0) W.particles.push(mkParticle(b.x + rnd(-14, 14), b.y - 4, rnd(-0.4, 0.4), rnd(-0.7, -0.1), 12, '#ffd1e8', 2, 0.01));
+      } else if (b.actionT <= down + skim + rise) {
+        var k2 = (b.actionT - down - skim) / rise;
+        var ke2 = 1 - (1 - k2) * (1 - k2);
+        b.y = diveY + (hoverY - diveY) * ke2;
+      } else {
+        b.action = 'idle'; b.actionT = 0;
       }
-      if (b.actionT > 66) { b.action = 'idle'; b.actionT = 0; }
-    } else if (b.action === 'beamTele') {
-      if (b.actionT < 40) { b.telegraph = 40 - b.actionT; }
-      else {
+
+    } else if (b.action === 'fan') {
+      // ---- 부채꼴 화살 세례: thin preview lines, then an aimed fan ----
+      var ftele = phase2 ? 20 : 28;
+      if (b.actionT <= ftele) {
+        b.telegraph = Math.max(1, ftele - b.actionT + 1);
+        W.beams = W.beams.filter(function (bm) { return bm.id !== 'cupidFan'; });
+        for (var fi = 0; fi < b.fanAngles.length; fi++) {
+          var fa = b.fanAngles[fi];
+          W.beams.push({ line: true, noCore: true, lw: 1.6, id: 'cupidFan',
+            x0: b.x, y0: b.y - 26, x1: b.x + Math.cos(fa) * 230, y1: (b.y - 26) + Math.sin(fa) * 230,
+            c1: 'rgba(255,79,163,0.10)', c2: 'rgba(255,140,220,0.45)' });
+        }
+        if (b.actionT === ftele) {
+          W.beams = W.beams.filter(function (bm) { return bm.id !== 'cupidFan'; });
+          b.telegraph = 0;
+          var fsx = b.x, fsy = b.y - 26;
+          var fspd = phase2 ? 3.9 : 3.4;
+          for (var fj = 0; fj < b.fanAngles.length; fj++) {
+            var fang = b.fanAngles[fj];
+            W.eprojs.push({ type: 'fanArrow', x: fsx, y: fsy, vx: Math.cos(fang) * fspd, vy: Math.sin(fang) * fspd, dmg: 10, r: 5, life: 220 });
+          }
+          SFX.play('slash');
+        }
+      } else if (b.actionT > ftele + 30) {
+        b.action = 'idle'; b.actionT = 0;
+      }
+
+    } else if (b.action === 'hearts') {
+      // ---- 유도 하트 웨이브: homes briefly, then straightens ----
+      var htele = phase2 ? 12 : 18;
+      var hcount = phase2 ? 4 : 3;
+      var hgap = phase2 ? 11 : 14;
+      if (b.actionT <= htele) {
+        b.telegraph = Math.max(1, htele - b.actionT + 1);
+      } else {
         b.telegraph = 0;
-        var active = b.actionT < 40 + 26;
-        W.beams = W.beams.filter(function (bm) { return bm.id !== 'cupid'; });
-        if (active) {
-          W.beams.push({ line: true, id: 'cupid', x0: b.x, y0: b.y - 32, x1: b.aimX, y1: b.aimY, t: b.actionT - 40 });
-          if (pointSegDist(p.x, p.y - 12, b.x, b.y - 32, b.aimX, b.aimY) < 10 && p.invuln <= 0 && p.state !== 'zip' && p.ultT <= 0) {
-            damagePlayer(13, p.x < b.x ? -1 : 1);
+      }
+      if (b.actionT > htele && b.actionT <= htele + hgap * (hcount - 1) + 1) {
+        var rel = b.actionT - (htele + 1);
+        if (rel >= 0 && rel % hgap === 0) {
+          var hidx = rel / hgap;
+          b.sub = hidx + 1;
+          var hsx = b.x, hsy = b.y - 30;
+          var hbase = Math.atan2((p.y - 12) - hsy, p.x - hsx);
+          var hang = hbase + (hidx - (hcount - 1) / 2) * 0.34;
+          W.eprojs.push({ type: 'heart', x: hsx, y: hsy, vx: Math.cos(hang) * 1.9, vy: Math.sin(hang) * 1.9, dmg: 8, r: 5, life: 210, homing: 0.02, homingT: 78, spd: 1.9 });
+          SFX.play('shoot');
+        }
+      }
+      if (b.actionT > htele + hgap * (hcount - 1) + 30) { b.action = 'idle'; b.actionT = 0; }
+
+    } else if (b.action === 'blink') {
+      // ---- 순간이동 십자 탄막: flash, blink to the opposite inside-bounds side, cross volley ----
+      var btele = phase2 ? 16 : 24;
+      if (b.actionT <= btele) {
+        b.telegraph = Math.max(1, btele - b.actionT + 1);
+      } else if (b.actionT === btele + 1) {
+        b.telegraph = 0;
+        addExplosion(b.x, b.y - 28, 0.8);
+        var bmid = (loX + hiX) / 2;
+        b.x = (b.x > bmid) ? loX : hiX;
+        b.y = hoverY;
+        addRing(b.x, b.y - 28, '#ff7ad9', 46);
+        for (var bi = 0; bi < 8; bi++) {
+          W.particles.push(mkParticle(b.x + rnd(-18, 18), b.y - 30 + rnd(-18, 18), rnd(-0.8, 0.8), rnd(-1.0, 0.2), 18, '#ffb8ec', 2, 0.02));
+        }
+        SFX.play('swing');
+        W.shake = Math.max(W.shake, 3);
+      } else {
+        var since = b.actionT - (btele + 1);
+        if (since === 5) cupidCrossBarrage(b, 1);
+        if (phase2 && since === 17) cupidCrossBarrage(b, 2);
+        if (since >= (phase2 ? 42 : 30)) {
+          if (phase2 && b.lastMove !== 'diveTele' && Math.random() < 0.55) {
+            startCupidMove(b, 'diveTele', true); // phase 2 combo: Blink -> Dive
+          } else {
+            b.action = 'idle'; b.actionT = 0;
           }
         }
       }
-      if (b.actionT > 40 + 34) {
-        W.beams = W.beams.filter(function (bm) { return bm.id !== 'cupid'; });
-        b.action = 'idle'; b.actionT = 0;
-      }
-    } else if (b.action === 'teleport') {
-      if (b.actionT === 8) {
-        addExplosion(b.x, b.y - 28, 0.8);
-        b.state = 'hidden'; b.hiddenT = 26;
-        var mid = W.arenaStart + (W.length - W.arenaStart) / 2;
-        b.spawnSide = (b.x > mid) ? W.arenaStart + 96 : W.length - 104;
-        b.animBaseX = b.spawnSide;
-      }
-      if (b.actionT > 46) { b.action = 'idle'; b.actionT = 0; }
     }
+
+    // hard safety clamp EVERY tick (never leave the visible arena)
+    b.x = cx(b.x);
+    b.y = clamp(b.y, 46, GY - 12);
     bossContact(b, 9);
   }
 
@@ -1491,9 +1663,10 @@
     b.grounded = true;
     b.y = GY;
     b.facing = -1;
-    var targetX = clamp(p.x + 250, W.arenaStart + 330, W.length - 96);
+    var avS = arenaView();
+    var targetX = clamp(p.x + 250, avS.l + 330, avS.r - 96);
     b.x += (targetX - b.x) * 0.012;
-    b.x = clamp(b.x, W.arenaStart + 300, W.length - 90);
+    b.x = clamp(b.x, avS.l + 300, avS.r - 90);
     b.actionT++;
     if (b.action === 'idle' && b.actionT > (b.phase === 3 ? 26 : 40)) {
       b.cycle = (b.cycle + 1) % 4;
@@ -1545,8 +1718,8 @@
       }
     } else if (b.action === 'summon') {
       if (b.actionT === 16) {
-        spawnEnemy('special', clamp(b.x - 72, W.arenaStart + 40, W.length - 40));
-        spawnEnemy('special', clamp(b.x - 126, W.arenaStart + 40, W.length - 40));
+        spawnEnemy('special', clamp(b.x - 72, avS.l + 40, avS.r - 40));
+        spawnEnemy('special', clamp(b.x - 126, avS.l + 40, avS.r - 40));
       }
       if (b.actionT > 46) { b.action = 'idle'; b.actionT = 0; }
     } else if (b.action === 'missiles') {
@@ -1644,7 +1817,10 @@
       }
       if (p.y >= GY) { p.y = GY; p.state = 'normal'; p.zipTarget = null; p.zipCD = 12; p.vy = 0; p.onGround = true; }
       p.x = clamp(p.x, 10, W.length - 10);
-      if (W.arenaLocked) p.x = Math.max(p.x, W.arenaStart + 16);
+      if (W.arenaLocked) {
+        p.x = Math.max(p.x, W.arenaStart + 16);
+        p.x = Math.min(p.x, arenaView().r - 14);
+      }
       return;
     }
 
@@ -1690,9 +1866,9 @@
     if (p.hurtT > 0) { p.x += p.vx * 0.0; }
     p.y += p.vy;
 
-    // world x clamp
+    // world x clamp (inside the boss arena: stay within the visible field)
     var minX = 12, maxX = W.length - 12;
-    if (W.arenaLocked) minX = W.arenaStart + 16;
+    if (W.arenaLocked) { minX = W.arenaStart + 16; maxX = Math.min(maxX, arenaView().r - 14); }
     if (p.x < minX) { p.x = minX; }
     if (p.x > maxX) { p.x = maxX; }
     if (p.y < 46) { p.y = 46; if (p.vy < 0) p.vy = 0; }
@@ -1836,16 +2012,24 @@
         if (e.y >= GY - 4) { addExplosion(e.x, GY - 4, 0.6); addHitDust(e.x, GY); remove = true; }
       } else if (e.type === 'heart') {
         if (e.homing > 0) {
-          var ang = Math.atan2((p.y - 12) - e.y, p.x - e.x);
-          var cur = Math.atan2(e.vy, e.vx);
-          var diff = ang - cur;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          cur += clamp(diff, -e.homing, e.homing);
-          e.vx = Math.cos(cur) * e.spd; e.vy = Math.sin(cur) * e.spd;
+          if (e.homingT === undefined) e.homingT = 100000;
+          if (e.homingT > 0) {
+            e.homingT--;
+            var ang = Math.atan2((p.y - 12) - e.y, p.x - e.x);
+            var cur = Math.atan2(e.vy, e.vx);
+            var diff = ang - cur;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            cur += clamp(diff, -e.homing, e.homing);
+            e.vx = Math.cos(cur) * e.spd; e.vy = Math.sin(cur) * e.spd;
+          }
         }
         e.x += e.vx; e.y += e.vy;
         if (e.life % 5 === 0) W.particles.push(mkParticle(e.x, e.y, 0, 0.1, 10, '#ff9ad8', 2, 0));
+      } else if (e.type === 'fanArrow') {
+        e.x += e.vx; e.y += e.vy;
+        if (e.y >= GY - 2) { remove = true; addHitDust(e.x, GY); }
+        else if (e.y < -24) remove = true;
       } else if (e.type === 'bullet') {
         e.x += e.vx; e.y += e.vy;
       } else { // acid
@@ -2126,6 +2310,12 @@
     // ---- boss ----
     var b = W.boss;
     if (b && !b.dead && !(b.id === 'cupid' && b.state === 'hidden')) {
+      // cupid phase-2 enrage aura (electric pink + gold pulse)
+      if (b.id === 'cupid' && b.phase >= 2) {
+        var cpu = 0.5 + 0.5 * Math.sin(W.time * 11);
+        SPR.ell(ctx, b.x, b.y - b.h * 0.55, b.w * 0.9 + cpu * 10, b.h * 0.95 + cpu * 8, 'rgba(255,79,163,' + (0.10 + cpu * 0.10).toFixed(2) + ')');
+        SPR.ell(ctx, b.x, b.y - b.h * 0.55, b.w * 0.62, b.h * 0.68, 'rgba(255,210,120,' + (0.06 + cpu * 0.08).toFixed(2) + ')');
+      }
       // shadow
       SPR.ell(ctx, b.x, b.id === 'mecha' || b.id === 'cupid' ? GY : b.y, b.w * 0.36, 5, 'rgba(0,0,0,0.35)');
       SPR.drawBoss(ctx, b, W.time);
@@ -2231,17 +2421,19 @@
 
   function drawBeam(ctx, bm) {
     if (bm.line) {
-      var k = Math.min(1, bm.t / 4);
+      var lw = bm.lw || 5;
       ctx.save();
-      ctx.strokeStyle = 'rgba(255,90,200,0.35)';
-      ctx.lineWidth = 12;
+      ctx.strokeStyle = bm.c1 || 'rgba(255,90,200,0.35)';
+      ctx.lineWidth = lw * 2.4;
       ctx.beginPath(); ctx.moveTo(bm.x0, bm.y0); ctx.lineTo(bm.x1, bm.y1); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,180,240,0.9)';
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = bm.c2 || 'rgba(255,180,240,0.9)';
+      ctx.lineWidth = lw;
       ctx.beginPath(); ctx.moveTo(bm.x0, bm.y0); ctx.lineTo(bm.x1, bm.y1); ctx.stroke();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(bm.x0, bm.y0); ctx.lineTo(bm.x1, bm.y1); ctx.stroke();
+      if (!bm.noCore) {
+        ctx.strokeStyle = bm.c3 || '#ffffff';
+        ctx.lineWidth = Math.max(1, lw * 0.4);
+        ctx.beginPath(); ctx.moveTo(bm.x0, bm.y0); ctx.lineTo(bm.x1, bm.y1); ctx.stroke();
+      }
       ctx.restore();
       return;
     }
@@ -2284,7 +2476,23 @@
       SPR.blit(ctx, SPR.props.arrow, e.x, e.y + 8, 1, false, false);
       return;
     }
-    if (e.type === 'heart') { ctx.drawImage(SPR.props.missile, Math.round(e.x - 6), Math.round(e.y - 6)); return; }
+    if (e.type === 'heart') {
+      if (e.homing > 0) SPR.ell(ctx, e.x, e.y, 8, 8, 'rgba(255,120,205,0.22)');
+      ctx.drawImage(SPR.props.missile, Math.round(e.x - 6), Math.round(e.y - 6));
+      return;
+    }
+    if (e.type === 'fanArrow') {
+      ctx.save();
+      ctx.translate(Math.round(e.x), Math.round(e.y));
+      ctx.rotate(Math.atan2(e.vy, e.vx));
+      SPR.ell(ctx, 0, 0, 9, 5, 'rgba(255,79,163,0.20)');
+      ctx.fillStyle = '#3a0a22'; ctx.fillRect(-10, -3, 17, 6);
+      ctx.fillStyle = '#ff7ad9'; ctx.fillRect(-9, -2, 14, 4);
+      ctx.fillStyle = '#ffd23d'; ctx.fillRect(4, -3, 6, 6);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-10, -1, 3, 2);
+      ctx.restore();
+      return;
+    }
     if (e.type === 'boulder') { ctx.drawImage(SPR.props.boulder, Math.round(e.x - 7), Math.round(e.y - 7)); return; }
     if (e.type === 'bomb') { ctx.drawImage(SPR.props.bomb, Math.round(e.x - 6), Math.round(e.y - 6)); return; }
     if (e.type === 'missile') {
@@ -2419,7 +2627,7 @@
         enemies: W ? W.enemies.filter(function (e) { return e.alive; }).length : 0,
         enemyList: W ? W.enemies.filter(function (e) { return e.alive; }).map(function (e) { return { type: e.type, x: Math.round(e.x), hp: e.hp, state: e.state }; }) : [],
         cages: W ? W.cages.map(function (c) { return { idx: c.idx, x: c.x, hp: c.hp, locked: c.locked, rescued: c.rescued }; }) : [],
-        boss: W && W.boss ? { id: W.boss.id, hp: W.boss.hp, maxHp: W.boss.maxHp, state: W.boss.state, phase: W.boss.phase, action: W.boss.action, dead: W.boss.dead, deadT: W.boss.deadT, x: W.boss.x } : null,
+        boss: W && W.boss ? { id: W.boss.id, hp: W.boss.hp, maxHp: W.boss.maxHp, state: W.boss.state, phase: W.boss.phase, action: W.boss.action, dead: W.boss.dead, deadT: W.boss.deadT, x: W.boss.x, y: W.boss.y, telegraph: W.boss.telegraph } : null,
         shots: W ? W.shots.length : 0, eprojs: W ? W.eprojs.length : 0,
         powerPickups: W ? W.pickups.filter(function (pk) { return pk.kind === 'power'; }).length : 0,
         crates: W ? W.crates.map(function (c) { return { x: c.x, alive: c.alive }; }) : [],
@@ -2437,6 +2645,15 @@
       W.camX = clamp(x - VW * 0.38, 0, Math.max(0, W.length - VW));
     },
     hurtBoss: function (n) { if (W && W.boss && !W.boss.dead) hitBoss(n); },
+    setBossHp: function (frac) {
+      if (!W || !W.boss || W.boss.dead) return false;
+      W.boss.hp = Math.max(1, Math.round(W.boss.maxHp * frac)); updateHud(true); return true;
+    },
+    forceBossAction: function (name) {
+      if (!W || !W.boss || W.boss.dead) return false;
+      if (W.boss.id === 'cupid') { startCupidMove(W.boss, name, W.boss.phase === 2); W.boss.actionT = 1; return true; }
+      return false;
+    },
     killBoss: function () {
       if (!W || !W.boss || W.boss.dead) return;
       W.boss.state = 'fight'; W.boss.invuln = 0;

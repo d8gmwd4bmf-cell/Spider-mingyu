@@ -35,10 +35,10 @@
 
   /* ---------------- Boss definitions (4) ---------------- */
   DATA.bosses = {
-    crusher: { id: 'crusher', name: '철갑 괴물 크러셔',             short: 'CRUSHER',   hp: 420, w: 74, h: 56, score: 2000, color: '#ff5a4d' },
-    mecha:   { id: 'mecha',   name: '조립장 지배자 메카-하트',       short: 'MECHA-HEART', hp: 520, w: 66, h: 66, score: 2600, color: '#ff4fa3' },
-    cupid:   { id: 'cupid',   name: '변이체 큐피드-X',              short: 'CUPID-X',   hp: 620, w: 56, h: 58, score: 3200, color: '#ff7ad9' },
-    solo:    { id: 'solo',    name: '닥터 솔로 & 거대 하트브레이커 메크', short: 'HEARTBREAKER', hp: 960, w: 92, h: 88, score: 5000, color: '#c04dff' }
+    crusher: { id: 'crusher', name: '철갑 괴물 크러셔',             short: 'CRUSHER',   hp: 840,  w: 74, h: 56, score: 2000, color: '#ff5a4d' },
+    mecha:   { id: 'mecha',   name: '조립장 지배자 메카-하트',       short: 'MECHA-HEART', hp: 1040, w: 66, h: 66, score: 2600, color: '#ff4fa3' },
+    cupid:   { id: 'cupid',   name: '변이체 큐피드-X',              short: 'CUPID-X',   hp: 1240, w: 56, h: 58, score: 3200, color: '#ff7ad9' },
+    solo:    { id: 'solo',    name: '닥터 솔로 & 거대 하트브레이커 메크', short: 'HEARTBREAKER', hp: 2880, w: 92, h: 88, score: 5000, color: '#c04dff' }
   };
 
   /* ---------------- Upgrades ---------------- */
@@ -172,6 +172,7 @@
       id: 4, name: 'FINAL STAGE', title: '최후의 결전', theme: 'fortress',
       sub: '폭풍우가 몰아치는 요새 옥상. 마지막 두 명의 여자친구와 최종 보스가 기다린다!',
       length: 3400,
+      enemyHpMul: 2, // FINAL STAGE: all regular mobs spawn with 2x HP (incl. boss-summoned ones)
       platforms: [
         { x: 440,  y: 170, w: 86 },
         { x: 800,  y: 148, w: 80 },

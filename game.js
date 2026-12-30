@@ -1059,9 +1059,11 @@
      ============================================================ */
   function spawnEnemy(type, x) {
     var def = DATA.enemies[type];
+    var hpMul = (W.def && W.def.enemyHpMul) || 1;
+    var hp = def.hp * hpMul;
     var e = {
       id: W.nextId++, type: type, def: def, x: x, y: GY, vx: 0, vy: 0,
-      w: def.w, h: def.h, hp: def.hp, maxHp: def.hp,
+      w: def.w, h: def.h, hp: hp, maxHp: hp,
       facing: -1, animT: Math.floor(Math.random() * 10), t: 0,
       state: 'wait', stateT: Math.floor(Math.random() * 30), flash: 0, alive: true,
       fuse: 0, kb: 0, cd: 40 + Math.floor(Math.random() * 60), telegraph: 0, open: 0

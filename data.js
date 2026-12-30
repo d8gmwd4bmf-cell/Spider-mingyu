@@ -38,7 +38,7 @@
     crusher: { id: 'crusher', name: '철갑 괴물 크러셔',             short: 'CRUSHER',   hp: 840,  w: 74, h: 56, score: 2000, color: '#ff5a4d' },
     mecha:   { id: 'mecha',   name: '조립장 지배자 메카-하트',       short: 'MECHA-HEART', hp: 690,  w: 66, h: 66, score: 2600, color: '#ff4fa3' },
     cupid:   { id: 'cupid',   name: '변이체 큐피드-X',              short: 'CUPID-X',   hp: 830,  w: 56, h: 58, score: 3200, color: '#ff7ad9' },
-    solo:    { id: 'solo',    name: '닥터 솔로 & 거대 하트브레이커 메크', short: 'HEARTBREAKER', hp: 1440, w: 92, h: 88, score: 5000, color: '#c04dff' }
+    solo:    { id: 'solo',    name: '닥터 솔로 & 거대 하트브레이커 메크', short: 'HEARTBREAKER', hp: 1080, w: 92, h: 88, score: 5000, color: '#c04dff' }
   };
 
   /* ---------------- Stages (4) ---------------- */

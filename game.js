@@ -1034,11 +1034,14 @@
   /* ============================================================
      ENEMIES
      ============================================================ */
-  function spawnEnemy(type, x, bossSummon) {
+  function spawnEnemy(type, x, bossSummon, hpOverride) {
     var def = DATA.enemies[type];
     var hpMul = (W.def && W.def.enemyHpMul) || 1;
     var hp;
-    if (bossSummon || W.arenaLocked || (W.boss && !W.boss.dead)) {
+    if (hpOverride) {
+      // explicit HP override (Stage 4 solo's special summons: 0.25x base HP = 9)
+      hp = hpOverride;
+    } else if (bossSummon || W.arenaLocked || (W.boss && !W.boss.dead)) {
       // boss-fight summons: half of the enemy's base HP (ignores stage enemyHpMul)
       hp = Math.round(def.hp * 0.5);
     } else {
@@ -1423,7 +1426,7 @@
   }
 
   /* ------------------------------------------------------------------
-     CUPID-X (변이체 큐피드-X) — Stage 2 (비밀 연구소) boss
+     CUPID-X (변이체 큐피드-X) — Stage 3 (비밀 연구소) boss
      All positions are clamped to the VISIBLE arena every tick and on
      every teleport / dive / hover calculation (arenaView()).
      4 telegraphed moves in a shuffled bag (never twice in a row):
@@ -1724,8 +1727,10 @@
       }
     } else if (b.action === 'summon') {
       if (b.actionT === 16) {
-        spawnEnemy('special', clamp(b.x - 72, avS.l + 40, avS.r - 40), true);
-        spawnEnemy('special', clamp(b.x - 126, avS.l + 40, avS.r - 40), true);
+        // Stage 4 solo summon: special mobs at 0.25x base HP (34 -> 9), halved again from 17
+        var summonHp = Math.round(DATA.enemies.special.hp * 0.25);
+        spawnEnemy('special', clamp(b.x - 72, avS.l + 40, avS.r - 40), true, summonHp);
+        spawnEnemy('special', clamp(b.x - 126, avS.l + 40, avS.r - 40), true, summonHp);
       }
       if (b.actionT > 46) { b.action = 'idle'; b.actionT = 0; }
     } else if (b.action === 'missiles') {
